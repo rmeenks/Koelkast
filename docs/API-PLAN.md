@@ -1,0 +1,28 @@
+# Plan: API voor Home Assistant en AI-assistenten (later)
+
+Status: **bewaard voor later** (20 december 2026). Eerst wordt de huidige app (alleen de app, opslag in Firestore) in gebruik genomen en getest.
+
+## Wensen (uit project Slim Huis)
+De app wordt straks vooral bediend door Home Assistant (spraak: "melkpak leeg") en door AI-assistenten, niet alleen via de app zelf.
+
+1. **API-first:** alle acties via HTTPS-endpoints (Firebase Cloud Functions): items ophalen, `adjust` (+/- aantal), `set` (aantal zetten), item toevoegen/wijzigen, boodschappenlijst ophalen/afvinken. De app gebruikt dezelfde logica, geen dubbele code.
+2. **Logica op de server:** min/max-controle en het toevoegen aan de boodschappenlijst gebeuren in de backend (bijv. een Firestore-trigger), niet in de app. Dan werkt het ook bij wijzigingen uit Home Assistant.
+3. **Machine-authenticatie:** naast inloggen met Google een aparte API-sleutel of service-account per koppeling (Home Assistant, AI), met eigen rechten, intrekbaar en gelogd.
+4. **Uitspreekbare namen:** per item een unieke `slug` en een lijst `aliassen` ("melk", "melkpak", "halfvolle melk"). Een endpoint dat een vrije naam omzet naar een item (fuzzy match) en bij twijfel kandidaten teruggeeft in plaats van te gokken.
+5. **Korte antwoorden:** elk endpoint geeft JSON met de nieuwe stand en een korte zin ("Melk staat op 1, op de boodschappenlijst gezet") die Home Assistant kan uitspreken.
+6. **Stabiel datamodel:** vaste velden per item: `id`, `naam`, `aliassen`, `locatie` (koelkast/vriezer/voorraadkast), `aantal`, `eenheid`, `min`, `max`, `categorie`, optioneel `houdbaarheid`. Ruimte voor huishoudartikelen buiten de koelkast.
+7. **Boodschappenlijst als eigen collectie** met status (open/gekocht). Bij "gekocht" wordt de voorraad automatisch opgehoogd. Simpel endpoint, zodat Home Assistant er een to-do-lijst van kan maken of kan synchroniseren met bijv. Bring!.
+8. **Idempotent en veilig:** acties tellen niet dubbel bij een herhaald verzoek (request-id). Aantal nooit onder 0. Logboek met wie/wat de wijziging deed (app/HA/AI) en undo van de laatste actie.
+9. **Klaar voor AI:** korte OpenAPI-beschrijving. Later eenvoudig om te zetten naar een MCP-server, zodat Claude of een andere AI de voorraad direct kan beheren.
+10. **Realtime/webhooks:** optioneel een webhook bij "onder minimum", zodat Home Assistant een melding kan sturen.
+
+## Wat ervoor nodig is
+- **Firebase Blaze-plan** (betalen naar gebruik, creditcard koppelen): Cloud Functions werkt niet op het gratis Spark-plan.
+- **Verwachte kosten:** gebruik (aanroepen, rekentijd, database) blijft ruim binnen de gratis hoeveelheden. Alleen de opslag van de functie-pakketjes in Artifact Registry kan kosten geven: eerste 0,5 GB gratis, daarboven $0,10 per GB per maand. Met een opruimregel voor oude pakketjes naar verwachting €0 tot een paar cent per maand.
+- **Vangnet:** budgetmelding instellen (bijv. €2).
+
+## Aanpak (voorstel)
+1. Server-deel bouwen volgens de punten hierboven; de app gaat dezelfde API gebruiken.
+2. Bestaande gegevens automatisch overzetten naar het nieuwe datamodel (inclusief voorraadkast).
+3. Testen met de Firebase Local Emulator Suite (functies, database en beveiligingsregels lokaal). Wat daar niet na te bootsen is (echte Home Assistant-koppeling), apart melden.
+4. Online zetten via dezelfde GitHub Action, uitgebreid met het publiceren van functies.
