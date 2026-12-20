@@ -99,3 +99,12 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;margin-top:14px;
 .srow{display:flex;gap:8px;justify-content:center}
 .sbtn{display:inline-flex;align-items:center;justify-content:center;border:2px solid #fff;background:rgba(255,255,255,.12);color:#fff;border-radius:14px;min-height:52px;padding:0 22px;font-weight:700;font-size:16px}
 .photo{margin-top:10px}
+/* vier tabbladen: iets compacter zodat ze op een telefoon passen */
+.tabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
+.tabs button{font-size:14px;padding:10px 2px 12px;gap:4px}
+.tabs b{font-size:12px;padding:1px 6px}
+/* verplaatsen naar twee plekken + weg of op */
+#editRow{flex-wrap:wrap}
+#editRow .moves{display:flex;gap:8px;margin:0;flex:1 1 100%}
+#editRow #fDel{flex:1 1 100%}
+@media (max-width:380px){.tabs button{font-size:13px}.tabs b{padding:1px 5px}}

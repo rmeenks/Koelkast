@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Koelkast</title>
-<meta name="description" content="Gedeelde voorraad van koelkast en vriezer, met boodschappenlijst en barcodescanner.">
+<title>Hamster</title>
+<meta name="description" content="Onze gedeelde voorraad: koelkast, vriezer en de rest, met boodschappenlijst en barcodescanner.">
 <meta name="theme-color" content="#12305e">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon-192.png">
@@ -16,11 +16,12 @@
 <body>
 
 <header><div class="w">
-<div class="top"><h1>Koelkast en vriezer</h1><button class="acct" id="acctBtn" aria-label="Account en instellingen" hidden><span id="acctIni">?</span></button></div>
+<div class="top"><h1>Hamster</h1><button class="acct" id="acctBtn" aria-label="Account en instellingen" hidden><span id="acctIni">?</span></button></div>
 <p id="sum">Even laden…</p>
 <div class="tabs" role="tablist" id="tabs" hidden>
 <button id="t-koelkast" role="tab" aria-selected="true" data-p="koelkast">Koelkast <b id="n-koelkast">0</b></button>
 <button id="t-vriezer" role="tab" aria-selected="false" data-p="vriezer">Vriezer <b id="n-vriezer">0</b></button>
+<button id="t-overig" role="tab" aria-selected="false" data-p="overig">Overige <b id="n-overig">0</b></button>
 <button id="t-halen" role="tab" aria-selected="false" data-p="halen">Te halen <b id="n-halen">0</b></button>
 </div></div></header>
 
@@ -30,7 +31,7 @@
 <section id="vLogin" hidden>
 <div class="login">
 <img src="/icon-192.png" alt="" width="96" height="96">
-<h2>Welkom</h2>
+<h2>Welkom bij Hamster</h2>
 <p>Log in met jullie Google-account om de voorraad te zien.</p>
 <button class="fab" id="loginBtn">Inloggen met Google</button>
 <p class="small" id="loginErr" hidden></p>
@@ -41,7 +42,8 @@
 <button class="fab" id="addBtn">+ Erin</button>
 <input class="srch" id="srch" type="search" placeholder="Zoeken…" aria-label="Zoeken" hidden>
 <div id="list"></div>
-<p class="tip">Vuistregel van het Voedingscentrum: zelfgekookt eten 2 dagen in de koelkast, ongeveer 3 maanden in de vriezer. Kaarten kleuren oranje en rood als het tijd wordt. Tik op een kaart om iets aan te passen of te verplaatsen.</p>
+<p class="tip" id="tipOther" hidden>Overige is voor alles buiten koelkast en vriezer, zoals de voorraadkast, drinken of schoonmaakspullen. Tik op een kaart om iets aan te passen of te verplaatsen.</p>
+<p class="tip" id="tipCold">Vuistregel van het Voedingscentrum: zelfgekookt eten 2 dagen in de koelkast, ongeveer 3 maanden in de vriezer. Kaarten kleuren oranje en rood als het tijd wordt. Tik op een kaart om iets aan te passen of te verplaatsen.</p>
 </section>
 
 <section id="vShop" hidden>
@@ -60,7 +62,7 @@
 <!-- invoer- en bewerkformulier -->
 <div class="ov" id="ov"><form class="sh" id="form" autocomplete="off">
 <div class="bar"><button type="button" class="sec" id="fCancel">Annuleer</button><h3 id="fTitle">Erin</h3><button class="pri" id="fSave">Zet erin</button></div>
-<div class="row" id="editRow" hidden><button type="button" class="sec" id="fMove">Naar vriezer</button><button type="button" class="sec dang" id="fDel">Weg of op</button></div>
+<div class="row" id="editRow" hidden><span class="row moves" id="fMoves"></span><button type="button" class="sec dang" id="fDel">Weg of op</button></div>
 <div class="row" id="prodRow" hidden><button type="button" class="sec dang" id="pDel">Niet meer bijhouden</button></div>
 <label class="l" for="fName">Wat is het?</label>
 <div class="nrow"><input class="in" id="fName" required maxlength="60" placeholder="bijv. lasagne, doperwten"><button type="button" class="scan" id="scanBtn" aria-label="Scan barcode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>Scan</button></div>
@@ -69,7 +71,7 @@
 <div id="typeBox"><label class="l">Soort</label>
 <div class="seg" id="fType"><button type="button" data-v="maaltijd">Zelfgemaakt</button><button type="button" data-v="product">Product</button></div></div>
 <label class="l">Waar</label>
-<div class="seg" id="fPlace"><button type="button" data-v="koelkast">Koelkast</button><button type="button" data-v="vriezer">Vriezer</button></div>
+<div class="seg" id="fPlace"><button type="button" data-v="koelkast">Koelkast</button><button type="button" data-v="vriezer">Vriezer</button><button type="button" data-v="overig">Overige</button></div>
 <div id="porBox"><label class="l">Hoeveel (porties, bakjes, stuks)</label>
 <div class="step"><button type="button" id="pm" aria-label="Minder">−</button><output id="fPor">2</output><button type="button" id="pp" aria-label="Meer">+</button></div></div>
 <div id="mmBox"><label class="l">Vaste voorraad (voor de boodschappenlijst)</label>

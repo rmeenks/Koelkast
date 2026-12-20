@@ -1,6 +1,6 @@
-# Koelkast en vriezer
+# Hamster (koelkast, vriezer en overige)
 
-Gedeelde voorraad van koelkast en vriezer voor ons gezin, met boodschappenlijst (minimum/maximum per product) en barcodescanner.
+Gedeelde voorraad van koelkast, vriezer en overige spullen voor ons gezin, met boodschappenlijst (minimum/maximum per product) en barcodescanner.
 
 - **App:** https://koelkast-a378f.web.app (installeren via Chrome: menu ⋮ > *App installeren* of *Toevoegen aan startscherm*)
 - **Opslag:** Firebase Firestore, project `koelkast-a378f`. Alleen de Google-accounts in `firestore.rules` mogen lezen en schrijven.

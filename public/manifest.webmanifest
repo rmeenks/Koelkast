@@ -1,7 +1,7 @@
 {
-  "name": "Koelkast en vriezer",
-  "short_name": "Koelkast",
-  "description": "Gedeelde voorraad van koelkast en vriezer, met boodschappenlijst en barcodescanner.",
+  "name": "Hamster",
+  "short_name": "Hamster",
+  "description": "Onze gedeelde voorraad: koelkast, vriezer en de rest, met boodschappenlijst en barcodescanner.",
   "lang": "nl",
   "start_url": "/",
   "scope": "/",

@@ -1,6 +1,6 @@
-// Koelkast en vriezer — gedeelde voorraad, boodschappenlijst en barcodescanner.
+// Hamster — gedeelde voorraad (koelkast, vriezer, overige), boodschappenlijst en barcodescanner.
 // Opslag: Firebase (Firestore) met inloggen via Google. Alleen de adressen in firestore.rules mogen erbij.
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyBEld6UBcZizwMMPQVC1Ivyw7wAxtuVqw0',
@@ -14,7 +14,10 @@ const firebaseConfig = {
 
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const DAY = 864e5, PLACES = ['koelkast', 'vriezer'];
+const DAY = 864e5, PLACES = ['koelkast', 'vriezer', 'overig'];
+const LABEL = { koelkast: 'Koelkast', vriezer: 'Vriezer', overig: 'Overige' };
+// "in de koelkast", "in de vriezer", "bij overige"
+const inPlace = p => p === 'overig' ? 'bij overige' : 'in de ' + p, toPlace = p => p === 'overig' ? 'naar overige' : 'naar de ' + p;
 let db = null, F = null, auth = null, user = null;
 let items = [], names = [], prods = {}, tab = 'koelkast', loaded = false, undoFn = null, tTimer = 0, unsubs = [];
 let mode = 'item', editing = null, form = {};
@@ -59,7 +62,7 @@ const toBuy = () => tracked().map(p => ({ p, s: stockOf(p.id), n: needOf(p) })).
 
 function age(t) { const d = days(t); if (d <= 0) return 'sinds vandaag'; if (d == 1) return 'sinds gisteren'; if (d < 14) return d + ' dagen'; if (d < 60) return Math.round(d / 7) + ' weken'; return Math.round(d / 30.4) + ' maanden' }
 function status(it) {
-  if (isProd(it)) return ['', ''];
+  if (isProd(it) || it.place === 'overig') return ['', ''];
   const d = days(it.at);
   if (it.place === 'koelkast') { if (d > 2) return ['bad', 'te lang, eerst checken']; if (d == 2) return ['warn', 'vandaag op']; if (d == 1) return ['', 'morgen op']; return ['', ''] }
   if (d > 90) return ['bad', 'langer dan 3 mnd']; if (d >= 70) return ['warn', 'binnenkort op']; return ['', '']
@@ -71,7 +74,7 @@ function card(it) {
   const lvl = p && p.max > 0 ? `<span>min ${p.min} · max ${p.max}</span>` : '';
   return `<div class="it ${c}"><button class="tx" data-e="${id}"><span class="nm">${esc(it.name)}</span><span class="mt">${isProd(it) ? lvl : `<span>${age(it.at)}</span>`}${it.who ? `<span>voor ${esc(it.who)}</span>` : ''}${s ? `<span class="st">${s}</span>` : ''}</span></button><div class="pt"><span class="cnt" title="aantal">${esc(it.n)}</span><button class="out" data-o="${id}" aria-label="Haal 1 ${esc(it.name)} eruit">−1</button></div></div>`
 }
-const EMPTY = p => `<div class="empty"><svg viewBox="0 0 120 150" aria-hidden="true"><rect x="20" y="6" width="80" height="138" rx="12" fill="none" stroke="currentColor" stroke-width="4"/>${p === 'vriezer' ? '<path d="M60 40v50M38 52l44 26M82 52 38 78" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>' : '<path d="M20 52h80M32 24v14M32 66v20" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><rect x="38" y="96" width="44" height="20" rx="5" fill="currentColor" opacity=".25"/>'}</svg><div>Nog niks in de ${p}.<br>Tik hierboven op <b>+ Erin</b>.</div></div>`;
+const EMPTY = p => p === 'overig' ? `<div class="empty"><svg viewBox="0 0 120 150" aria-hidden="true"><rect x="14" y="10" width="92" height="130" rx="8" fill="none" stroke="currentColor" stroke-width="4"/><path d="M14 56h92M14 100h92" stroke="currentColor" stroke-width="4"/><rect x="26" y="30" width="18" height="26" rx="3" fill="currentColor" opacity=".25"/><rect x="50" y="38" width="16" height="18" rx="3" fill="currentColor" opacity=".25"/><rect x="72" y="74" width="22" height="26" rx="3" fill="currentColor" opacity=".25"/></svg><div>Nog niks bij overige.<br>Denk aan de voorraadkast, schoonmaakspullen of drinken.<br>Tik hierboven op <b>+ Erbij</b>.</div></div>` : `<div class="empty"><svg viewBox="0 0 120 150" aria-hidden="true"><rect x="20" y="6" width="80" height="138" rx="12" fill="none" stroke="currentColor" stroke-width="4"/>${p === 'vriezer' ? '<path d="M60 40v50M38 52l44 26M82 52 38 78" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>' : '<path d="M20 52h80M32 24v14M32 66v20" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><rect x="38" y="96" width="44" height="20" rx="5" fill="currentColor" opacity=".25"/>'}</svg><div>Nog niks in de ${p}.<br>Tik hierboven op <b>+ Erin</b>.</div></div>`;
 
 function show(view) { for (const v of ['vLogin', 'vStock', 'vShop']) $(v).hidden = v !== view; $('tabs').hidden = view === 'vLogin'; $('acctBtn').hidden = !user }
 function render() {
@@ -85,6 +88,8 @@ function render() {
   $('sum').textContent = !loaded ? 'Even laden…' : parts.length ? parts.join(' · ') : items.length ? 'Alles is nog goed' : 'Nog leeg';
   show(tab === 'halen' ? 'vShop' : 'vStock');
   if (tab === 'halen') return renderShop(buy);
+  $('addBtn').textContent = tab === 'overig' ? '+ Erbij' : '+ Erin';
+  $('tipCold').hidden = tab === 'overig'; $('tipOther').hidden = tab !== 'overig';
   let list = items.filter(i => i.place === tab);
   $('srch').hidden = list.length < 7 && !$('srch').value;
   const q = $('srch').value.trim().toLowerCase();
@@ -154,7 +159,8 @@ function paint() {
   $('typeBox').hidden = pm; $('porBox').hidden = pm; $('more').hidden = pm;
   $('mmBox').hidden = form.type !== 'product';
   $('editRow').hidden = !(editing && !pm); $('prodRow').hidden = !(editing && pm);
-  $('fMove').textContent = form.place === 'vriezer' ? 'Naar koelkast' : 'Naar vriezer';
+  const cur = (editing && items.find(i => i.id === editing)?.place) || form.place;
+  $('fMoves').innerHTML = PLACES.filter(p => p !== cur).map(p => `<button type="button" class="sec" data-m="${p}">Naar ${LABEL[p].toLowerCase()}</button>`).join('');
 }
 function sugg() {
   const q = $('fName').value.trim().toLowerCase();
@@ -174,9 +180,9 @@ function openSheet(it, m) {
     $('fName').value = it.name; $('fWho').value = it.who || ''; $('fDate').value = ymd(it.at); loadMM();
     $('fTitle').textContent = 'Aanpassen'; $('fSave').textContent = 'Opslaan';
   } else {
-    form = { type: tab === 'vriezer' ? 'product' : 'maaltijd', place: tab === 'halen' ? 'vriezer' : tab, n: tab === 'vriezer' ? 1 : 2, min: 0, max: 0 };
+    form = { type: tab === 'koelkast' ? 'maaltijd' : 'product', place: tab === 'halen' ? 'vriezer' : tab, n: tab === 'koelkast' ? 2 : 1, min: 0, max: 0 };
     $('fName').value = ''; $('fWho').value = ''; $('fDate').value = ymd(Date.now());
-    $('fTitle').textContent = 'Erin'; $('fSave').textContent = 'Zet erin';
+    $('fTitle').textContent = tab === 'overig' ? 'Erbij' : 'Erin'; $('fSave').textContent = tab === 'overig' ? 'Zet erbij' : 'Zet erin';
   }
   $('more').open = !!(it && mode === 'item' && it.who);
   paint(); sugg(); $('ov').classList.add('on');
@@ -214,11 +220,11 @@ $('form').addEventListener('submit', e => {
     db.doc('items/' + id).update({ name, type: form.type, place: form.place, n: form.n, who: $('fWho').value.trim(), at }).catch(fail); toast('Opgeslagen');
   } else if (form.type === 'product') {
     const undo = addProductStock(name, form.place, form.n, $('fWho').value.trim());
-    tab = form.place; toast(`${name} staat in de ${form.place}`, undo);
+    tab = form.place; toast(`${name} staat ${inPlace(form.place)}`, undo);
   } else {
     const id = newId(), at = !ds || ds === ymd(Date.now()) ? Date.now() : fromYmd(ds);
     db.doc('items/' + id).set({ id, name, type: form.type, place: form.place, n: form.n, who: $('fWho').value.trim(), at }).catch(fail);
-    tab = form.place; toast(`${name} staat in de ${form.place}`, () => db.doc('items/' + id).delete().catch(fail));
+    tab = form.place; toast(`${name} staat ${inPlace(form.place)}`, () => db.doc('items/' + id).delete().catch(fail));
   }
   if (form.type === 'product' && (form.mmTouched || form.barcode || !prods[k]))
     saveProduct(name, { ...(form.mmTouched ? { min: form.min, max: form.max } : {}), barcode: form.barcode, brand: form.brand || undefined, ...(prods[k] ? {} : { place: form.place }) });
@@ -226,12 +232,12 @@ $('form').addEventListener('submit', e => {
   db.doc('names/' + k).set({ name, type: form.type, uses: (old?.uses || 0) + 1, last: Date.now() }).catch(() => {});
   close(); render()
 });
-$('fMove').onclick = () => {
-  const it = items.find(i => i.id === editing); if (!it || !db) return;
-  const to = it.place === 'vriezer' ? 'koelkast' : 'vriezer', prev = { place: it.place, at: it.at };
+$('fMoves').onclick = e => {
+  const b = e.target.closest('[data-m]'), it = items.find(i => i.id === editing); if (!b || !it || !db) return;
+  const to = b.dataset.m, prev = { place: it.place, at: it.at };
   const upd = { place: to }; if (!isProd(it)) upd.at = Date.now();
   db.doc('items/' + it.id).update(upd).catch(fail); close();
-  toast(`${it.name} naar de ${to}${!isProd(it) ? ', teller op vandaag' : ''}`, () => db.doc('items/' + it.id).update(prev).catch(fail))
+  toast(`${it.name} ${toPlace(to)}${!isProd(it) ? ', teller op vandaag' : ''}`, () => db.doc('items/' + it.id).update(prev).catch(fail))
 };
 $('fDel').onclick = () => {
   const it = items.find(i => i.id === editing); if (!it || !db) return; const prev = { ...it };
@@ -340,7 +346,7 @@ async function lookup(code) {
 /* ---------- boodschappen ---------- */
 $('shop').onclick = e => {
   const g = e.target.closest('[data-g]');
-  if (g) { const p = prods[g.dataset.g], n = p && needOf(p); if (!p || !n || !db) return; const undo = addProductStock(p.name, p.place || 'vriezer', n); toast(`${p.name}: ${n} erbij in de ${p.place || 'vriezer'}`, undo); return }
+  if (g) { const p = prods[g.dataset.g], n = p && needOf(p); if (!p || !n || !db) return; const undo = addProductStock(p.name, p.place || 'vriezer', n); toast(`${p.name}: ${n} erbij ${inPlace(p.place || 'vriezer')}`, undo); return }
   const t = e.target.closest('[data-pe]'); if (t && prods[t.dataset.pe]) openSheet(prods[t.dataset.pe], 'prod');
 };
 $('prods').onclick = e => { const t = e.target.closest('[data-pe]'); if (t && prods[t.dataset.pe]) openSheet(prods[t.dataset.pe], 'prod') };
