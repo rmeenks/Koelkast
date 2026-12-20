@@ -3,7 +3,7 @@
 Laatst bijgewerkt: 20 december 2026.
 
 ## Wat het is
-**Hamster** (vroeger "Koelkast en vriezer"): een gedeelde voorraad-app voor koelkast, vriezer en de rest van het huis, voor Rinse en zijn vrouw (allebei een Google Pixel). De app houdt bij wat erin gaat en eruit gaat, met zo min mogelijk gedoe.
+**Eekhoorn** (vroeger "Koelkast en vriezer"): een gedeelde voorraad-app voor koelkast, vriezer en de rest van het huis, voor Rinse en zijn vrouw (allebei een Google Pixel). De app houdt bij wat erin gaat en eruit gaat, met zo min mogelijk gedoe.
 
 - **Live:** https://koelkast-a378f.web.app (installeerbare web-app, via Chrome op Android)
 
@@ -33,7 +33,7 @@ Laatst bijgewerkt: 20 december 2026.
 - Op beide Pixels (20 december): inloggen werkt bij allebei, en een wijziging op de ene telefoon verschijnt binnen een paar seconden op de andere.
 
 Alles wat op de Pixel getest moest worden, werkt.
-- Versie 1.1.0 (tabblad Overige, naam Hamster): automatisch getest op Pixel-formaat met `?mock` (26 controles). Nog niet op de echte Pixel bekeken.
+- Versie 1.1.0 (tabblad Overige, naam Eekhoorn): automatisch getest op Pixel-formaat met `?mock` (26 controles). Nog niet op de echte Pixel bekeken.
 
 ## Open punten
 - Item *Lotte taart, 3 stuks in de vriezer* uit de oude versie overzetten.

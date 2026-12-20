@@ -1,4 +1,4 @@
-// Hamster — gedeelde voorraad (koelkast, vriezer, overige), boodschappenlijst en barcodescanner.
+// Eekhoorn — gedeelde voorraad (koelkast, vriezer, overige), boodschappenlijst en barcodescanner.
 // Opslag: Firebase (Firestore) met inloggen via Google. Alleen de adressen in firestore.rules mogen erbij.
 const VERSION = '1.1.0';
 
