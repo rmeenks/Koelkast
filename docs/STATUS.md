@@ -30,9 +30,9 @@ Een gedeelde voorraad-app voor koelkast en vriezer, voor Rinse en zijn vrouw (al
 - Live: de app laadt, zonder inloggen geeft de database "geen toegang" bij lezen en schrijven, niet-openbare bestanden zijn niet op te vragen, Open Food Facts werkt.
 - Inloggen met Google werkt (20 december, na het toevoegen van de redirect-URI in Google Cloud).
 - Op de Pixel van Rinse (20 december): toegevoegde producten blijven bewaard na uit- en weer inloggen, camera en scanner werken, installeren als app werkt, offline gebruik werkt, delen naar Keep werkt.
+- Op beide Pixels (20 december): inloggen werkt bij allebei, en een wijziging op de ene telefoon verschijnt binnen een paar seconden op de andere.
 
-## Nog te testen op de Pixel
-- Of de gegevens op beide telefoons gelijk blijven (tweede Pixel)
+Alles wat op de Pixel getest moest worden, werkt.
 
 ## Open punten
 - Item *Lotte taart, 3 stuks in de vriezer* uit de oude versie overzetten.
