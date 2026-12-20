@@ -1,0 +1,16 @@
+{
+  "name": "huisvoorraad-api",
+  "private": true,
+  "main": "index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "test": "node --test test/logic.test.js",
+    "test:emulator": "npx --yes firebase-tools@15 emulators:exec --only functions,firestore --project demo-huisvoorraad \"node --test test/api.test.js\""
+  },
+  "dependencies": {
+    "firebase-admin": "^13.4.0",
+    "firebase-functions": "^7.0.0"
+  }
+}

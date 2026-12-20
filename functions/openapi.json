@@ -1,0 +1,35 @@
+{
+  "openapi": "3.1.0",
+  "info": { "title": "Huisvoorraad API", "version": "1.0.0", "description": "Voorraad van koelkast, vriezer en overige, met boodschappenlijst. Elke response heeft `zin`: een korte Nederlandse zin om uit te spreken. Namen mogen vrij zijn (\"melkpak\", \"halfvolle melk\"); bij twijfel komt status 409 met `kandidaten`. Stuur bij wijzigingen een uniek `requestId` mee, dan telt een herhaald verzoek niet dubbel." },
+  "servers": [{ "url": "https://koelkast-a378f.web.app/api" }],
+  "security": [{ "sleutel": [] }],
+  "components": {
+    "securitySchemes": { "sleutel": { "type": "http", "scheme": "bearer", "description": "API-sleutel, aan te maken in de app onder Account > API-sleutels. Ook als header X-API-Key." } },
+    "schemas": {
+      "Plek": { "type": "string", "enum": ["koelkast", "vriezer", "overig"] },
+      "Product": { "type": "object", "properties": {
+        "id": { "type": "string" }, "naam": { "type": "string" }, "totaal": { "type": "integer", "description": "Aantal in huis, alle plekken samen" },
+        "perPlek": { "type": "object", "properties": { "koelkast": { "type": "integer" }, "vriezer": { "type": "integer" }, "overig": { "type": "integer" } } },
+        "min": { "type": "integer" }, "max": { "type": "integer", "description": "0 = komt niet op de boodschappenlijst" },
+        "plekNaGehaald": { "$ref": "#/components/schemas/Plek" }, "aliassen": { "type": "array", "items": { "type": "string" } },
+        "halen": { "type": "integer", "description": "Aantal op de boodschappenlijst" } } },
+      "Fout": { "type": "object", "properties": { "ok": { "const": false }, "zin": { "type": "string" },
+        "kandidaten": { "type": "array", "items": { "type": "object", "properties": { "id": { "type": "string" }, "naam": { "type": "string" } } } } } },
+      "Wijziging": { "type": "object", "required": ["naam"], "properties": {
+        "naam": { "type": "string", "example": "melk" }, "aantal": { "type": "integer", "example": -1 },
+        "plek": { "$ref": "#/components/schemas/Plek" }, "requestId": { "type": "string" } } },
+      "Antwoord": { "type": "object", "properties": { "ok": { "type": "boolean" }, "zin": { "type": "string" }, "product": { "$ref": "#/components/schemas/Product" }, "gewijzigd": { "type": "integer" }, "herhaald": { "type": "boolean" } } }
+    }
+  },
+  "paths": {
+    "/voorraad": { "get": { "summary": "Hele voorraad, of één product met ?naam=", "parameters": [{ "name": "naam", "in": "query", "schema": { "type": "string" } }],
+      "responses": { "200": { "description": "Voorraad" }, "404": { "description": "Onbekend product" }, "409": { "description": "Meerdere producten passen" } } } },
+    "/lijst": { "get": { "summary": "De boodschappenlijst (voorraad ≤ min → aanvullen tot max)", "responses": { "200": { "description": "Lijst met naam en aantal" } } } },
+    "/aanpassen": { "post": { "summary": "Aantal erbij (positief) of eruit (negatief). Zonder plek wordt eerst uit de koelkast, dan overige, dan de vriezer gehaald. Een onbekend product met een positief aantal wordt aangemaakt.",
+      "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Wijziging" } } } },
+      "responses": { "200": { "description": "Gelukt", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Antwoord" } } } }, "404": { "description": "Onbekend product" }, "409": { "description": "Meerdere producten passen", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Fout" } } } } } } },
+    "/gehaald": { "post": { "summary": "Boodschap gehaald: telt het aantal van de lijst (of `aantal`) op bij de voorraad, op de plek na Gehaald.",
+      "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Wijziging" } } } },
+      "responses": { "200": { "description": "Gelukt", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Antwoord" } } } } } } }
+  }
+}

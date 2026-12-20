@@ -1,6 +1,6 @@
 # Plan: API voor Home Assistant en AI-assistenten (later)
 
-Status: **bewaard voor later** (20 december 2026). Eerst wordt de huidige app (alleen de app, opslag in Firestore) in gebruik genomen en getest.
+Status (20 december 2026): **stap 1 gebouwd**, zie `docs/API.md`. Gedaan: punt 1 (deels: voorraad, aanpassen, lijst, gehaald), 3 (API-sleutels per koppeling), 4 (vrije namen, aliassen in het datamodel, kandidaten bij twijfel), 5 (korte zinnen), 8 (requestId, nooit onder 0, logboek), 9 (OpenAPI). Nog te doen: aliassen bewerken in de app, de app zelf via de API laten rekenen (punt 2), boodschappenlijst als opgeslagen collectie (7), undo via de API, webhook (10).
 
 ## Wensen (uit project Slim Huis)
 De app wordt straks vooral bediend door Home Assistant (spraak: "melkpak leeg") en door AI-assistenten, niet alleen via de app zelf.
