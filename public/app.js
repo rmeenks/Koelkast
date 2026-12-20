@@ -154,10 +154,11 @@ function seg(el, v) { for (const b of $(el).children) b.setAttribute('aria-press
 function paint() {
   seg('fType', form.type); seg('fPlace', form.place); $('fPor').textContent = form.n;
   $('fMin').textContent = form.min; $('fMax').textContent = form.max > 0 ? form.max : 'uit';
-  $('mmHelp').textContent = form.max > 0 ? `Bij ${form.min} of minder in huis komt het op de lijst, aangevuld tot ${form.max}.` : 'Uit: dit product komt nooit vanzelf op de lijst.';
+  $('mmHelp').textContent = form.max > 0 ? `${form.min > 0 ? `Bij ${form.min} of minder in huis` : 'Is het op, dan'} komt het op de lijst, aangevuld tot ${form.max}.` : 'Uit: dit product komt nooit vanzelf op de lijst.';
   const pm = mode === 'prod';
   $('typeBox').hidden = pm; $('porBox').hidden = pm; $('more').hidden = pm;
-  $('mmBox').hidden = form.type !== 'product';
+  // Min/max alleen bij Vaste producten (tabblad Te halen), niet bij elke keer iets erin zetten.
+  $('mmBox').hidden = !pm;
   $('editRow').hidden = !(editing && !pm); $('prodRow').hidden = !(editing && pm);
   const cur = (editing && items.find(i => i.id === editing)?.place) || form.place;
   $('fMoves').innerHTML = PLACES.filter(p => p !== cur).map(p => `<button type="button" class="sec" data-m="${p}">Naar ${LABEL[p].toLowerCase()}</button>`).join('');
@@ -196,11 +197,11 @@ $('fType').onclick = e => { const v = e.target.dataset?.v; if (v) { form.type = 
 $('fPlace').onclick = e => { const v = e.target.dataset?.v; if (v) { form.place = v; paint() } };
 $('pm').onclick = () => { form.n = Math.max(1, form.n - 1); paint() };
 $('pp').onclick = () => { form.n = Math.min(99, form.n + 1); paint() };
-// min/max: max blijft altijd boven min, 0 = uit
+// min/max: max is minstens gelijk aan min (en minstens 1), max 0 = uit
 $('minM').onclick = () => { form.mmTouched = 1; form.min = Math.max(0, form.min - 1); paint() };
-$('minP').onclick = () => { form.mmTouched = 1; form.min = Math.min(98, form.min + 1); if (form.max <= form.min) form.max = form.min + 1; paint() };
-$('maxM').onclick = () => { form.mmTouched = 1; form.max = form.max - 1 <= form.min ? 0 : form.max - 1; paint() };
-$('maxP').onclick = () => { form.mmTouched = 1; form.max = Math.min(99, Math.max(form.max + 1, form.min + 1)); paint() };
+$('minP').onclick = () => { form.mmTouched = 1; form.min = Math.min(99, form.min + 1); if (form.max > 0 && form.max < form.min) form.max = form.min; paint() };
+$('maxM').onclick = () => { form.mmTouched = 1; form.max = form.max - 1 < Math.max(form.min, 1) ? 0 : form.max - 1; paint() };
+$('maxP').onclick = () => { form.mmTouched = 1; form.max = form.max > 0 ? Math.min(99, form.max + 1) : Math.max(form.min, 1); paint() };
 $('fName').addEventListener('input', sugg);
 $('fName').addEventListener('change', () => { if (form.type === 'product' && !form.mmTouched) { loadMM(); paint() } });
 $('sugg').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; $('fName').value = b.dataset.s; form.type = b.dataset.t === 'product' ? 'product' : form.type === 'product' && mode === 'item' ? 'maaltijd' : form.type; if (mode === 'prod') form.type = 'product'; if (form.type === 'product') { form.mmTouched = 0; loadMM() } paint(); sugg() };
