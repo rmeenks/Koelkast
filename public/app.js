@@ -58,7 +58,7 @@ function mockAdapter() {
 const stockOf = k => items.filter(i => slug(i.name) === k).reduce((a, i) => a + (i.n || 0), 0);
 const needOf = p => { if (!(p.max > 0)) return 0; const s = stockOf(p.id); return s <= p.min ? Math.max(0, p.max - s) : 0 };
 const tracked = () => Object.values(prods).filter(p => p.max > 0).sort((a, b) => a.name.localeCompare(b.name, 'nl'));
-// Alle producten: met min/max, of die nu ergens in huis liggen. Totaal = opgeteld over alle plekken.
+// Alle producten: met min/max, of die nu ergens in huis liggen. Voor het tabblad Voorraadbeheer.
 function allProducts() {
   const o = {};
   for (const p of Object.values(prods)) o[p.id] = { ...p };
@@ -116,7 +116,7 @@ function render() {
 }
 function renderShop(buy) {
   $('shop').innerHTML = !loaded ? '' : buy.length ? `<h2>Te halen</h2>` + buy.map(x => `<div class="it buy"><button class="tx" data-pe="${esc(x.p.id)}"><span class="nm">${esc(x.p.name)}</span><span class="mt"><span>nog ${x.s} in huis</span><span>min ${x.p.min} · max ${x.p.max}</span></span></button><div class="pt"><span class="cnt" aria-label="aantal te halen">${x.n}</span><button class="out" data-g="${esc(x.p.id)}">Gehaald</button></div></div>`).join('')
-    : `<div class="empty"><svg viewBox="0 0 120 110" aria-hidden="true"><path d="M10 14h16l14 60h56l12-44H34" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="48" cy="92" r="7" fill="currentColor"/><circle cx="88" cy="92" r="7" fill="currentColor"/></svg><div>${tracked().length ? 'Niks te halen, alles is op voorraad.' : 'Nog niks met een minimum en maximum.<br>Stel dat in bij het tabblad <b>Totaal</b>.'}</div></div>`;
+    : `<div class="empty"><svg viewBox="0 0 120 110" aria-hidden="true"><path d="M10 14h16l14 60h56l12-44H34" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="48" cy="92" r="7" fill="currentColor"/><circle cx="88" cy="92" r="7" fill="currentColor"/></svg><div>${tracked().length ? 'Niks te halen, alles is op voorraad.' : 'Nog niks met een minimum en maximum.<br>Stel dat in bij het tabblad <b>Voorraadbeheer</b>.'}</div></div>`;
   $('shareBtn').hidden = !buy.length; if (!buy.length) $('copyBox').hidden = true;
   $('shareLbl').textContent = navigator.share ? 'Delen naar Keep' : 'Kopieer voor Keep';
 
