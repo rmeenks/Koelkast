@@ -1,6 +1,6 @@
 {
-  "name": "Eekhoorn",
-  "short_name": "Eekhoorn",
+  "name": "Huisvoorraad",
+  "short_name": "Huisvoorraad",
   "description": "Onze gedeelde voorraad: koelkast, vriezer en de rest, met boodschappenlijst en barcodescanner.",
   "lang": "nl",
   "start_url": "/",

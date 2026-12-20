@@ -1,4 +1,4 @@
-# Eekhoorn (koelkast, vriezer en overige)
+# Huisvoorraad (koelkast, vriezer en overige)
 
 Gedeelde voorraad van koelkast, vriezer en overige spullen voor ons gezin, met boodschappenlijst (minimum/maximum per product) en barcodescanner.
 
