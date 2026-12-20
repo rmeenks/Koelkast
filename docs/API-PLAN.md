@@ -16,6 +16,21 @@ De app wordt straks vooral bediend door Home Assistant (spraak: "melkpak leeg") 
 9. **Klaar voor AI:** korte OpenAPI-beschrijving. Later eenvoudig om te zetten naar een MCP-server, zodat Claude of een andere AI de voorraad direct kan beheren.
 10. **Realtime/webhooks:** optioneel een webhook bij "onder minimum", zodat Home Assistant een melding kan sturen.
 
+## Huidige stand van het datamodel (20 december 2026, versie 1.1.0)
+Waar de API straks op voortbouwt:
+- `items`: wat er ligt. Velden `name`, `type` (`maaltijd` = zelfgemaakt, `product`), `place` (`koelkast`, `vriezer`, `overig`), `n` (aantal), `who` (*voor* wie, niet *door* wie), `at` (tijdstip erin gezet).
+- `products`: één document per product, met als sleutel de `slug` van de naam (bijv. `halfvolle-melk`). Velden `name`, `min`, `max` (0 = niet op de lijst), `place` (waar het na *Gehaald* komt te liggen), `brand`, `barcodes`.
+- `names`: suggesties bij het typen.
+- Voorraad van een product = de som van `n` over alle `items` met dezelfde slug, op alle plekken.
+- De boodschappenlijst wordt nu in de app *berekend* (voorraad ≤ min → max − voorraad), niet opgeslagen.
+
+Wat er nog moet gebeuren voor automatisering en AI (zie de punten hierboven):
+- Rekenregels (voorraad, lijst) naar de server, zodat elke koppeling hetzelfde antwoord krijgt (punt 2).
+- Aliassen, want koppeling gaat nu op exacte naam: "melk" en "halfvolle melk" zijn twee producten (punt 4).
+- Boodschappenlijst als opgeslagen collectie, zodat Home Assistant hem als to-do-lijst kan tonen (punt 7).
+- Logboek met *door wie* (app, Home Assistant, AI) en undo op de server (punt 8).
+- `overig` dekt de voorraadkast uit punt 6; de veldnamen blijven Engelstalig, de labels in de app Nederlands.
+
 ## Wat ervoor nodig is
 - **Firebase Blaze-plan** (betalen naar gebruik, creditcard koppelen): Cloud Functions werkt niet op het gratis Spark-plan.
 - **Verwachte kosten:** gebruik (aanroepen, rekentijd, database) blijft ruim binnen de gratis hoeveelheden. Alleen de opslag van de functie-pakketjes in Artifact Registry kan kosten geven: eerste 0,5 GB gratis, daarboven $0,10 per GB per maand. Met een opruimregel voor oude pakketjes naar verwachting €0 tot een paar cent per maand.
