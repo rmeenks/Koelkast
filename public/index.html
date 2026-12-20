@@ -23,6 +23,7 @@
 <button id="t-vriezer" role="tab" aria-selected="false" data-p="vriezer">Vriezer <b id="n-vriezer">0</b></button>
 <button id="t-overig" role="tab" aria-selected="false" data-p="overig">Overige <b id="n-overig">0</b></button>
 <button id="t-halen" role="tab" aria-selected="false" data-p="halen">Te halen <b id="n-halen">0</b></button>
+<button id="t-vast" role="tab" aria-selected="false" data-p="vast">Totaal <b id="n-vast">0</b></button>
 </div></div></header>
 
 <main class="w">
@@ -50,10 +51,14 @@
 <div id="shop"></div>
 <button class="btn2" id="shareBtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></svg><span id="shareLbl">Delen naar Keep</span></button>
 <textarea class="copybox" id="copyBox" readonly hidden aria-label="Lijst om te kopiëren"></textarea>
-<h2>Vaste producten</h2>
+<p class="tip">Tik na het boodschappen doen op <b>Gehaald</b>, dan klopt de voorraad weer. Minimum en maximum stel je in bij het tabblad <b>Totaal</b>.</p>
+</section>
+
+<section id="vVast" hidden>
+<button class="fab" id="addProd">+ Min/max instellen</button>
+<input class="srch" id="srchV" type="search" placeholder="Zoeken…" aria-label="Zoeken in producten" hidden>
 <div id="prods"></div>
-<button class="btn2" id="addProd">+ Vast product</button>
-<p class="tip">Per product stel je een minimum en maximum in. Is er het minimum of minder in huis, dan komt het op de lijst met precies genoeg om weer op het maximum te komen. Tik na het boodschappen doen op <b>Gehaald</b>, dan klopt de voorraad weer.</p>
+<p class="tip">Hier zie je per product hoeveel er in totaal in huis is, opgeteld over koelkast, vriezer en overige. Tik op een product om het minimum en maximum in te stellen. Is er het minimum of minder in huis, dan komt het op de lijst met precies genoeg om weer op het maximum te komen.</p>
 </section>
 </main>
 
@@ -70,7 +75,7 @@
 <div class="chips" id="sugg"></div>
 <div id="typeBox"><label class="l">Soort</label>
 <div class="seg" id="fType"><button type="button" data-v="maaltijd">Zelfgemaakt</button><button type="button" data-v="product">Product</button></div></div>
-<label class="l">Waar</label>
+<label class="l" id="placeLbl">Waar</label>
 <div class="seg" id="fPlace"><button type="button" data-v="koelkast">Koelkast</button><button type="button" data-v="vriezer">Vriezer</button><button type="button" data-v="overig">Overige</button></div>
 <div id="porBox"><label class="l">Hoeveel (porties, bakjes, stuks)</label>
 <div class="step"><button type="button" id="pm" aria-label="Minder">−</button><output id="fPor">2</output><button type="button" id="pp" aria-label="Meer">+</button></div></div>
