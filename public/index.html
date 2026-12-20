@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Koelkast</title>
+<meta name="description" content="Gedeelde voorraad van koelkast en vriezer, met boodschappenlijst en barcodescanner.">
+<meta name="theme-color" content="#12305e">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<header><div class="w">
+<div class="top"><h1>Koelkast en vriezer</h1><button class="acct" id="acctBtn" aria-label="Account en instellingen" hidden><span id="acctIni">?</span></button></div>
+<p id="sum">Even laden…</p>
+<div class="tabs" role="tablist" id="tabs" hidden>
+<button id="t-koelkast" role="tab" aria-selected="true" data-p="koelkast">Koelkast <b id="n-koelkast">0</b></button>
+<button id="t-vriezer" role="tab" aria-selected="false" data-p="vriezer">Vriezer <b id="n-vriezer">0</b></button>
+<button id="t-halen" role="tab" aria-selected="false" data-p="halen">Te halen <b id="n-halen">0</b></button>
+</div></div></header>
+
+<main class="w">
+<div id="msg"></div>
+
+<section id="vLogin" hidden>
+<div class="login">
+<img src="/icon-192.png" alt="" width="96" height="96">
+<h2>Welkom</h2>
+<p>Log in met jullie Google-account om de voorraad te zien.</p>
+<button class="fab" id="loginBtn">Inloggen met Google</button>
+<p class="small" id="loginErr" hidden></p>
+</div>
+</section>
+
+<section id="vStock" hidden>
+<button class="fab" id="addBtn">+ Erin</button>
+<input class="srch" id="srch" type="search" placeholder="Zoeken…" aria-label="Zoeken" hidden>
+<div id="list"></div>
+<p class="tip">Vuistregel van het Voedingscentrum: zelfgekookt eten 2 dagen in de koelkast, ongeveer 3 maanden in de vriezer. Kaarten kleuren oranje en rood als het tijd wordt. Tik op een kaart om iets aan te passen of te verplaatsen.</p>
+</section>
+
+<section id="vShop" hidden>
+<div id="shop"></div>
+<button class="btn2" id="shareBtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></svg><span id="shareLbl">Delen naar Keep</span></button>
+<textarea class="copybox" id="copyBox" readonly hidden aria-label="Lijst om te kopiëren"></textarea>
+<h2>Vaste producten</h2>
+<div id="prods"></div>
+<button class="btn2" id="addProd">+ Vast product</button>
+<p class="tip">Per product stel je een minimum en maximum in. Is er het minimum of minder in huis, dan komt het op de lijst met precies genoeg om weer op het maximum te komen. Tik na het boodschappen doen op <b>Gehaald</b>, dan klopt de voorraad weer.</p>
+</section>
+</main>
+
+<div class="toast" id="toast" role="status"><span id="tMsg"></span><button id="tUndo">Ongedaan</button></div>
+
+<!-- invoer- en bewerkformulier -->
+<div class="ov" id="ov"><form class="sh" id="form" autocomplete="off">
+<div class="bar"><button type="button" class="sec" id="fCancel">Annuleer</button><h3 id="fTitle">Erin</h3><button class="pri" id="fSave">Zet erin</button></div>
+<div class="row" id="editRow" hidden><button type="button" class="sec" id="fMove">Naar vriezer</button><button type="button" class="sec dang" id="fDel">Weg of op</button></div>
+<div class="row" id="prodRow" hidden><button type="button" class="sec dang" id="pDel">Niet meer bijhouden</button></div>
+<label class="l" for="fName">Wat is het?</label>
+<div class="nrow"><input class="in" id="fName" required maxlength="60" placeholder="bijv. lasagne, doperwten"><button type="button" class="scan" id="scanBtn" aria-label="Scan barcode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>Scan</button></div>
+<p class="smsg" id="scanMsg" hidden></p>
+<div class="chips" id="sugg"></div>
+<div id="typeBox"><label class="l">Soort</label>
+<div class="seg" id="fType"><button type="button" data-v="maaltijd">Zelfgemaakt</button><button type="button" data-v="product">Product</button></div></div>
+<label class="l">Waar</label>
+<div class="seg" id="fPlace"><button type="button" data-v="koelkast">Koelkast</button><button type="button" data-v="vriezer">Vriezer</button></div>
+<div id="porBox"><label class="l">Hoeveel (porties, bakjes, stuks)</label>
+<div class="step"><button type="button" id="pm" aria-label="Minder">−</button><output id="fPor">2</output><button type="button" id="pp" aria-label="Meer">+</button></div></div>
+<div id="mmBox"><label class="l">Vaste voorraad (voor de boodschappenlijst)</label>
+<div class="mm">
+<div><span class="l">Minimum</span><div class="step"><button type="button" id="minM" aria-label="Minimum lager">−</button><output id="fMin">0</output><button type="button" id="minP" aria-label="Minimum hoger">+</button></div></div>
+<div><span class="l">Maximum</span><div class="step"><button type="button" id="maxM" aria-label="Maximum lager">−</button><output id="fMax">uit</output><button type="button" id="maxP" aria-label="Maximum hoger">+</button></div></div>
+<p id="mmHelp">Uit: dit product komt nooit vanzelf op de lijst.</p>
+</div></div>
+<details id="more"><summary>Meer: voor wie, datum</summary>
+<label class="l" for="fWho">Voor wie (mag leeg)</label>
+<input class="in" id="fWho" maxlength="40" placeholder="bijv. iedereen, papa">
+<label class="l" for="fDate">Erin gezet op</label>
+<input class="in" type="date" id="fDate">
+</details>
+</form></div>
+
+<!-- live scanner -->
+<div class="scanov" id="scanOv" hidden>
+<video id="vid" playsinline muted autoplay></video>
+<div class="frame" aria-hidden="true"></div>
+<div class="scanbar">
+<p id="scanHint">Richt de camera op de barcode</p>
+<div class="srow"><button type="button" class="sbtn" id="torchBtn" hidden>Lamp aan</button><button type="button" class="sbtn" id="scanClose">Sluiten</button></div>
+<label class="sbtn photo" id="photoLbl" hidden>Foto kiezen<input type="file" id="fFile" accept="image/*" capture="environment" hidden></label>
+</div>
+</div>
+
+<!-- account en instellingen -->
+<div class="ov" id="setOv"><div class="sh">
+<div class="bar"><span style="width:96px"></span><h3>Account</h3><button type="button" class="sec" id="setClose">Sluiten</button></div>
+<p class="small">Ingelogd als <b id="setEmail"></b></p>
+<button type="button" class="btn2" id="logoutBtn">Uitloggen</button>
+<h2>Gegevens overnemen</h2>
+<p class="small">Plak hier de gegevens uit de oude Claude-versie (die krijg je van Claude) en tik op Importeren. Bestaande gegevens met dezelfde naam worden overschreven.</p>
+<textarea class="copybox" id="impBox" placeholder='{"items":[...],"products":[...],"names":[...]}' aria-label="Gegevens om te importeren"></textarea>
+<button type="button" class="btn2" id="impBtn">Importeren</button>
+<p class="small" id="impMsg" hidden></p>
+<p class="small ver">Versie <span id="ver"></span></p>
+</div></div>
+
+<script type="module" src="/app.js"></script>
+</body>
+</html>

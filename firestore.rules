@@ -1,0 +1,15 @@
+rules_version = '2';
+// Kopie van de regels die in de Firebase-console staan (tabblad Firestore > Rules).
+// Alleen deze twee Google-accounts mogen lezen en schrijven.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isFamily() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in ['rinsemeenks@gmail.com', 'meenkshuibers@gmail.com'];
+    }
+    match /{document=**} {
+      allow read, write: if isFamily();
+    }
+  }
+}

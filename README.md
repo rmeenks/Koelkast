@@ -1,1 +1,16 @@
-# Koelkast
+# Koelkast en vriezer
+
+Gedeelde voorraad van koelkast en vriezer voor ons gezin, met boodschappenlijst (minimum/maximum per product) en barcodescanner.
+
+- **App:** https://koelkast-a378f.web.app (installeren via Chrome: menu ⋮ > *App installeren* of *Toevoegen aan startscherm*)
+- **Opslag:** Firebase Firestore, project `koelkast-a378f`. Alleen de Google-accounts in `firestore.rules` mogen lezen en schrijven.
+- **Online zetten:** gaat vanzelf. Elke wijziging op `main` wordt door GitHub Actions (`.github/workflows/deploy.yml`) naar Firebase Hosting gezet. Daarvoor staat de geheime sleutel `FIREBASE_SERVICE_ACCOUNT` bij *Settings > Secrets and variables > Actions*.
+- **Productinfo bij scannen:** eerst uit onze eigen producten, anders uit [Open Food Facts](https://world.openfoodfacts.org).
+
+## Mappen
+- `public/` — de app zelf (`index.html`, `style.css`, `app.js`, `sw.js` voor offline gebruik)
+- `public/vendor/` — Firebase (gebundeld uit `tools/firebase-entry.js`, firebase@13.4.0) en ZXing 0.21.3 (barcodes lezen als de browser dat zelf niet kan)
+- `firestore.rules` — kopie van de beveiligingsregels uit de Firebase-console
+
+## Testen zonder Firebase
+Open `http://localhost:8080/?mock` met een lokale webserver in `public/`: dan draait de app met tijdelijke testgegevens.
