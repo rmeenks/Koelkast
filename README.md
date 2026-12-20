@@ -10,6 +10,7 @@ Gedeelde voorraad van koelkast en vriezer voor ons gezin, met boodschappenlijst 
 ## Mappen
 - `public/` — de app zelf (`index.html`, `style.css`, `app.js`, `sw.js` voor offline gebruik)
 - `public/vendor/` — Firebase (gebundeld uit `tools/firebase-entry.js`, firebase@13.4.0) en ZXing 0.21.3 (barcodes lezen als de browser dat zelf niet kan)
+- `docs/STATUS.md` — stand van zaken, `docs/API-PLAN.md` — plan voor Home Assistant en AI
 - `firestore.rules` — kopie van de beveiligingsregels uit de Firebase-console
 
 ## Testen zonder Firebase
