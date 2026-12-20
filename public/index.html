@@ -109,6 +109,11 @@
 <div class="bar"><span style="width:96px"></span><h3>Account</h3><button type="button" class="sec" id="setClose">Sluiten</button></div>
 <p class="small">Ingelogd als <b id="setEmail"></b></p>
 <button type="button" class="btn2" id="logoutBtn">Uitloggen</button>
+<h2>API-sleutels</h2>
+<p class="small">Voor Home Assistant of een AI-assistent. Elke koppeling krijgt een eigen sleutel, die je hier ook weer intrekt.</p>
+<div id="keys"></div>
+<div class="nrow"><input class="in" id="keyName" maxlength="40" placeholder="bijv. Home Assistant" aria-label="Naam van de koppeling"><button type="button" class="scan" id="keyAdd">Maak</button></div>
+<div id="keyNew" hidden><p class="small"><b>Kopieer deze sleutel nu.</b> Hij wordt maar één keer getoond.</p><textarea class="copybox" id="keyBox" readonly aria-label="Nieuwe API-sleutel"></textarea><button type="button" class="btn2" id="keyCopy">Kopiëren</button></div>
 <h2>Gegevens overnemen</h2>
 <p class="small">Plak hier de gegevens uit de oude Claude-versie (die krijg je van Claude) en tik op Importeren. Bestaande gegevens met dezelfde naam worden overschreven.</p>
 <textarea class="copybox" id="impBox" placeholder='{"items":[...],"products":[...],"names":[...]}' aria-label="Gegevens om te importeren"></textarea>

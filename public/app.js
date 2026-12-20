@@ -1,6 +1,6 @@
 // Huisvoorraad — gedeelde voorraad (koelkast, vriezer, overige), boodschappenlijst en barcodescanner.
 // Opslag: Firebase (Firestore) met inloggen via Google. Alleen de adressen in firestore.rules mogen erbij.
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyBEld6UBcZizwMMPQVC1Ivyw7wAxtuVqw0',
@@ -19,7 +19,7 @@ const LABEL = { koelkast: 'Koelkast', vriezer: 'Vriezer', overig: 'Overige' };
 // "in de koelkast", "in de vriezer", "bij overige"
 const inPlace = p => p === 'overig' ? 'bij overige' : 'in de ' + p, toPlace = p => p === 'overig' ? 'naar overige' : 'naar de ' + p;
 let db = null, F = null, auth = null, user = null;
-let items = [], names = [], prods = {}, tab = 'koelkast', loaded = false, undoFn = null, tTimer = 0, unsubs = [];
+let items = [], names = [], prods = {}, apiKeys = [], tab = 'koelkast', loaded = false, undoFn = null, tTimer = 0, unsubs = [];
 let mode = 'item', editing = null, form = {};
 $('ver').textContent = VERSION;
 
@@ -399,7 +399,7 @@ addEventListener('popstate', () => { if (!$('scanOv').hidden) stopScan(); else i
 document.addEventListener('visibilitychange', () => { if (document.hidden && !$('scanOv').hidden) stopScan() });
 
 /* ---------- account, importeren ---------- */
-$('acctBtn').onclick = () => { $('setEmail').textContent = user?.email || ''; $('impMsg').hidden = true; $('setOv').classList.add('on') };
+$('acctBtn').onclick = () => { $('setEmail').textContent = user?.email || ''; $('impMsg').hidden = true; $('keyNew').hidden = true; $('keyBox').value = ''; renderKeys(); $('setOv').classList.add('on') };
 $('setClose').onclick = () => $('setOv').classList.remove('on');
 $('setOv').addEventListener('click', e => { if (e.target === $('setOv')) $('setOv').classList.remove('on') });
 $('logoutBtn').onclick = async () => { $('setOv').classList.remove('on'); if (auth) await F.signOut(auth).catch(() => {}); else signedOut() };
@@ -415,9 +415,31 @@ $('impBtn').onclick = async () => {
   try { await db.batch(ops); m(`Klaar: ${ops.length} dingen overgenomen.`); $('impBox').value = '' } catch (e) { console.log(e); m(e?.code === 'permission-denied' ? 'Geen toegang met dit account.' : 'Importeren lukte niet. Probeer het opnieuw.') }
 };
 
+/* ---------- API-sleutels voor Home Assistant en AI ---------- */
+// De sleutel zelf wordt nergens bewaard, alleen een vingerafdruk (SHA-256). Die controleert de API.
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+const b64url = b => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const shortDate = t => t ? new Date(t).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }) : '';
+function renderKeys() {
+  $('keys').innerHTML = apiKeys.length ? apiKeys.sort((a, b) => (a.aangemaakt || 0) - (b.aangemaakt || 0)).map(k => `<div class="key"><span style="flex:1"><b>${esc(k.naam || 'Koppeling')}</b><span class="small"> · gemaakt ${shortDate(k.aangemaakt)}${k.laatstGebruikt ? ' · laatst gebruikt ' + shortDate(k.laatstGebruikt) : ' · nog niet gebruikt'}</span></span><button type="button" class="sec dang" data-kdel="${esc(k.id)}">Intrekken</button></div>`).join('') : '<p class="small">Nog geen sleutels.</p>';
+}
+$('keyAdd').onclick = async () => {
+  const naam = $('keyName').value.trim() || 'Koppeling'; if (!db) return;
+  const key = 'hv_' + b64url(crypto.getRandomValues(new Uint8Array(32)));
+  const id = hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key)));
+  try { await db.doc('apiKeys/' + id).set({ naam, actief: true, aangemaakt: Date.now(), door: user?.email || '' }) } catch (e) { return fail(e) }
+  $('keyName').value = ''; $('keyBox').value = key; $('keyNew').hidden = false; $('keyBox').select();
+};
+$('keyCopy').onclick = async () => { try { await navigator.clipboard.writeText($('keyBox').value); toast('Sleutel gekopieerd') } catch (_) { $('keyBox').select(); toast('Houd de tekst vast en kies Kopiëren.') } };
+$('keys').onclick = e => {
+  const b = e.target.closest('[data-kdel]'); if (!b || !db) return; const prev = apiKeys.find(k => k.id === b.dataset.kdel); if (!prev) return;
+  const { id, ...data } = prev; db.doc('apiKeys/' + id).delete().catch(fail);
+  toast(`Sleutel ${prev.naam} ingetrokken`, () => db.doc('apiKeys/' + id).set(data).catch(fail));
+};
+
 /* ---------- inloggen en gegevens laden ---------- */
 function signedOut() {
-  unsubs.forEach(u => { try { u() } catch (_) {} }); unsubs = []; user = null; db = null; items = []; names = []; prods = {}; loaded = false;
+  unsubs.forEach(u => { try { u() } catch (_) {} }); unsubs = []; user = null; db = null; items = []; names = []; prods = {}; apiKeys = []; loaded = false;
   $('sum').textContent = 'Inloggen om verder te gaan'; $('msg').textContent = ''; show('vLogin');
 }
 function denied() {
@@ -431,6 +453,7 @@ function signedIn(u, adapter) {
   const onErr = e => { clearTimeout(t); console.log(e); if (e?.code === 'permission-denied') denied(); else $('msg').innerHTML = '<p class="note">Kon de voorraad niet laden. Probeer het later opnieuw.</p>' };
   unsubs.push(db.collection('items').onSnapshot(s => { clearTimeout(t); loaded = true; $('msg').textContent = ''; items = s.docs.map(d => { const x = d.data(); return { ...x, id: x.id || d.id, n: Number(x.n) || 1, at: Number(x.at) || Date.now() } }); render() }, onErr));
   unsubs.push(db.collection('names').onSnapshot(s => { names = s.docs.map(d => d.data()); if ($('ov').classList.contains('on')) sugg() }, () => {}));
+  unsubs.push(db.collection('apiKeys').onSnapshot(s => { apiKeys = s.docs.map(d => ({ ...d.data(), id: d.id })); if ($('setOv').classList.contains('on')) renderKeys() }, () => {}));
   unsubs.push(db.collection('products').onSnapshot(s => { const o = {}; for (const d of s.docs) { const x = d.data(); o[d.id] = { ...x, id: d.id, min: Number(x.min) || 0, max: Number(x.max) || 0 } } prods = o; render() }, () => {}));
 }
 $('loginBtn').onclick = async () => {
