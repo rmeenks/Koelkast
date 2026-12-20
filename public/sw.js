@@ -1,6 +1,6 @@
 // Offline gebruik: de app-bestanden worden bewaard. De gegevens zelf bewaart Firebase op het toestel.
 // Verhoog VERSION bij elke wijziging, dan halen telefoons de nieuwe versie op.
-const VERSION = 'v1.0.0';
+const VERSION = 'v1.1.0';
 const CACHE = 'koelkast-' + VERSION;
 const FILES = ['/', '/index.html', '/style.css', '/app.js', '/vendor/firebase.js', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 

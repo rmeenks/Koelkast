@@ -99,3 +99,22 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;margin-top:14px;
 .srow{display:flex;gap:8px;justify-content:center}
 .sbtn{display:inline-flex;align-items:center;justify-content:center;border:2px solid #fff;background:rgba(255,255,255,.12);color:#fff;border-radius:14px;min-height:52px;padding:0 22px;font-weight:700;font-size:16px}
 .photo{margin-top:10px}
+/* vijf tabbladen: naam met het aantal eronder, zodat ze op een telefoon passen */
+.tabs{grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
+.tabs button{flex-direction:column;font-size:14px;padding:8px 1px 8px;gap:3px;min-height:58px}
+.tabs b{font-size:12px;padding:0 7px}
+/* verplaatsen naar twee plekken + weg of op */
+#editRow{flex-wrap:wrap}
+#editRow .moves{display:flex;gap:8px;margin:0;flex:1 1 100%}
+#editRow #fDel{flex:1 1 100%}
+@media (max-width:380px){.tabs button{font-size:13px}}
+/* tabblad Beheer: min en max direct in de regel aanpassen */
+.pr2{display:block;padding:8px 12px 10px}
+.pr2 .tx{display:block;width:100%;text-align:left;background:none;border:0;padding:2px 0 6px;color:inherit}
+.pr2.off .nm{color:var(--mute)}
+.mmrow{display:flex;gap:12px;justify-content:space-between}
+.mmrow .ms{display:flex;align-items:center;gap:6px}
+.mmrow small{font-size:13px;color:var(--mute);min-width:26px}
+.mmrow .step{gap:4px}
+.mmrow .step button{width:44px;height:44px;font-size:22px}
+.mmrow .step output{font:700 22px Outfit,system-ui;min-width:34px}

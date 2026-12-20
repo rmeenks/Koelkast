@@ -1,6 +1,6 @@
-// Koelkast en vriezer — gedeelde voorraad, boodschappenlijst en barcodescanner.
+// Huisvoorraad — gedeelde voorraad (koelkast, vriezer, overige), boodschappenlijst en barcodescanner.
 // Opslag: Firebase (Firestore) met inloggen via Google. Alleen de adressen in firestore.rules mogen erbij.
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyBEld6UBcZizwMMPQVC1Ivyw7wAxtuVqw0',
@@ -14,7 +14,10 @@ const firebaseConfig = {
 
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const DAY = 864e5, PLACES = ['koelkast', 'vriezer'];
+const DAY = 864e5, PLACES = ['koelkast', 'vriezer', 'overig'];
+const LABEL = { koelkast: 'Koelkast', vriezer: 'Vriezer', overig: 'Overige' };
+// "in de koelkast", "in de vriezer", "bij overige"
+const inPlace = p => p === 'overig' ? 'bij overige' : 'in de ' + p, toPlace = p => p === 'overig' ? 'naar overige' : 'naar de ' + p;
 let db = null, F = null, auth = null, user = null;
 let items = [], names = [], prods = {}, tab = 'koelkast', loaded = false, undoFn = null, tTimer = 0, unsubs = [];
 let mode = 'item', editing = null, form = {};
@@ -55,11 +58,18 @@ function mockAdapter() {
 const stockOf = k => items.filter(i => slug(i.name) === k).reduce((a, i) => a + (i.n || 0), 0);
 const needOf = p => { if (!(p.max > 0)) return 0; const s = stockOf(p.id); return s <= p.min ? Math.max(0, p.max - s) : 0 };
 const tracked = () => Object.values(prods).filter(p => p.max > 0).sort((a, b) => a.name.localeCompare(b.name, 'nl'));
+// Alle producten: met min/max, of die nu ergens in huis liggen. Voor het tabblad Beheer.
+function allProducts() {
+  const o = {};
+  for (const p of Object.values(prods)) o[p.id] = { ...p };
+  for (const i of items) if (isProd(i)) { const k = slug(i.name); o[k] ||= { id: k, name: i.name, min: 0, max: 0, place: i.place, virtual: true } }
+  return Object.values(o).sort((a, b) => a.name.localeCompare(b.name, 'nl'));
+}
 const toBuy = () => tracked().map(p => ({ p, s: stockOf(p.id), n: needOf(p) })).filter(x => x.n > 0);
 
 function age(t) { const d = days(t); if (d <= 0) return 'sinds vandaag'; if (d == 1) return 'sinds gisteren'; if (d < 14) return d + ' dagen'; if (d < 60) return Math.round(d / 7) + ' weken'; return Math.round(d / 30.4) + ' maanden' }
 function status(it) {
-  if (isProd(it)) return ['', ''];
+  if (isProd(it) || it.place === 'overig') return ['', ''];
   const d = days(it.at);
   if (it.place === 'koelkast') { if (d > 2) return ['bad', 'te lang, eerst checken']; if (d == 2) return ['warn', 'vandaag op']; if (d == 1) return ['', 'morgen op']; return ['', ''] }
   if (d > 90) return ['bad', 'langer dan 3 mnd']; if (d >= 70) return ['warn', 'binnenkort op']; return ['', '']
@@ -71,20 +81,24 @@ function card(it) {
   const lvl = p && p.max > 0 ? `<span>min ${p.min} · max ${p.max}</span>` : '';
   return `<div class="it ${c}"><button class="tx" data-e="${id}"><span class="nm">${esc(it.name)}</span><span class="mt">${isProd(it) ? lvl : `<span>${age(it.at)}</span>`}${it.who ? `<span>voor ${esc(it.who)}</span>` : ''}${s ? `<span class="st">${s}</span>` : ''}</span></button><div class="pt"><span class="cnt" title="aantal">${esc(it.n)}</span><button class="out" data-o="${id}" aria-label="Haal 1 ${esc(it.name)} eruit">−1</button></div></div>`
 }
-const EMPTY = p => `<div class="empty"><svg viewBox="0 0 120 150" aria-hidden="true"><rect x="20" y="6" width="80" height="138" rx="12" fill="none" stroke="currentColor" stroke-width="4"/>${p === 'vriezer' ? '<path d="M60 40v50M38 52l44 26M82 52 38 78" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>' : '<path d="M20 52h80M32 24v14M32 66v20" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><rect x="38" y="96" width="44" height="20" rx="5" fill="currentColor" opacity=".25"/>'}</svg><div>Nog niks in de ${p}.<br>Tik hierboven op <b>+ Erin</b>.</div></div>`;
+const EMPTY = p => p === 'overig' ? `<div class="empty"><svg viewBox="0 0 120 150" aria-hidden="true"><rect x="14" y="10" width="92" height="130" rx="8" fill="none" stroke="currentColor" stroke-width="4"/><path d="M14 56h92M14 100h92" stroke="currentColor" stroke-width="4"/><rect x="26" y="30" width="18" height="26" rx="3" fill="currentColor" opacity=".25"/><rect x="50" y="38" width="16" height="18" rx="3" fill="currentColor" opacity=".25"/><rect x="72" y="74" width="22" height="26" rx="3" fill="currentColor" opacity=".25"/></svg><div>Nog niks bij overige.<br>Denk aan de voorraadkast, schoonmaakspullen of drinken.<br>Tik hierboven op <b>+ Erbij</b>.</div></div>` : `<div class="empty"><svg viewBox="0 0 120 150" aria-hidden="true"><rect x="20" y="6" width="80" height="138" rx="12" fill="none" stroke="currentColor" stroke-width="4"/>${p === 'vriezer' ? '<path d="M60 40v50M38 52l44 26M82 52 38 78" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>' : '<path d="M20 52h80M32 24v14M32 66v20" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><rect x="38" y="96" width="44" height="20" rx="5" fill="currentColor" opacity=".25"/>'}</svg><div>Nog niks in de ${p}.<br>Tik hierboven op <b>+ Erin</b>.</div></div>`;
 
-function show(view) { for (const v of ['vLogin', 'vStock', 'vShop']) $(v).hidden = v !== view; $('tabs').hidden = view === 'vLogin'; $('acctBtn').hidden = !user }
+function show(view) { for (const v of ['vLogin', 'vStock', 'vShop', 'vVast']) $(v).hidden = v !== view; $('tabs').hidden = view === 'vLogin'; $('acctBtn').hidden = !user }
 function render() {
   if (!user) return;
   for (const p of PLACES) $('n-' + p).textContent = items.filter(i => i.place === p).length;
   const buy = toBuy();
   $('n-halen').textContent = buy.length; $('n-halen').classList.toggle('hot', buy.length > 0);
-  for (const p of [...PLACES, 'halen']) $('t-' + p).setAttribute('aria-selected', String(p === tab));
+  $('n-vast').textContent = allProducts().length;
+  for (const p of [...PLACES, 'halen', 'vast']) $('t-' + p).setAttribute('aria-selected', String(p === tab));
   const due = items.filter(i => status(i)[0]).length;
   const parts = []; if (due) parts.push(`${due} ${due == 1 ? 'ding moet' : 'dingen moeten'} snel op`); if (buy.length) parts.push(`${buy.length} te halen`);
   $('sum').textContent = !loaded ? 'Even laden…' : parts.length ? parts.join(' · ') : items.length ? 'Alles is nog goed' : 'Nog leeg';
-  show(tab === 'halen' ? 'vShop' : 'vStock');
+  show(tab === 'halen' ? 'vShop' : tab === 'vast' ? 'vVast' : 'vStock');
   if (tab === 'halen') return renderShop(buy);
+  if (tab === 'vast') return renderVast();
+  $('addBtn').textContent = tab === 'overig' ? '+ Erbij' : '+ Erin';
+  $('tipCold').hidden = tab === 'overig'; $('tipOther').hidden = tab !== 'overig';
   let list = items.filter(i => i.place === tab);
   $('srch').hidden = list.length < 7 && !$('srch').value;
   const q = $('srch').value.trim().toLowerCase();
@@ -102,11 +116,33 @@ function render() {
 }
 function renderShop(buy) {
   $('shop').innerHTML = !loaded ? '' : buy.length ? `<h2>Te halen</h2>` + buy.map(x => `<div class="it buy"><button class="tx" data-pe="${esc(x.p.id)}"><span class="nm">${esc(x.p.name)}</span><span class="mt"><span>nog ${x.s} in huis</span><span>min ${x.p.min} · max ${x.p.max}</span></span></button><div class="pt"><span class="cnt" aria-label="aantal te halen">${x.n}</span><button class="out" data-g="${esc(x.p.id)}">Gehaald</button></div></div>`).join('')
-    : `<div class="empty"><svg viewBox="0 0 120 110" aria-hidden="true"><path d="M10 14h16l14 60h56l12-44H34" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="48" cy="92" r="7" fill="currentColor"/><circle cx="88" cy="92" r="7" fill="currentColor"/></svg><div>${tracked().length ? 'Niks te halen, alles is op voorraad.' : 'Nog geen vaste producten.<br>Voeg er hieronder een toe.'}</div></div>`;
+    : `<div class="empty"><svg viewBox="0 0 120 110" aria-hidden="true"><path d="M10 14h16l14 60h56l12-44H34" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="48" cy="92" r="7" fill="currentColor"/><circle cx="88" cy="92" r="7" fill="currentColor"/></svg><div>${tracked().length ? 'Niks te halen, alles is op voorraad.' : 'Nog niks met een minimum en maximum.<br>Stel dat in bij het tabblad <b>Beheer</b>.'}</div></div>`;
   $('shareBtn').hidden = !buy.length; if (!buy.length) $('copyBox').hidden = true;
   $('shareLbl').textContent = navigator.share ? 'Delen naar Keep' : 'Kopieer voor Keep';
-  const tp = tracked();
-  $('prods').innerHTML = tp.length ? tp.map(p => `<button class="pr" data-pe="${esc(p.id)}"><span style="flex:1"><span class="nm">${esc(p.name)}</span><span class="mt"><span>min ${p.min} · max ${p.max}</span><span>${esc(p.place || '')}</span></span></span><span class="lvl">${stockOf(p.id)} in huis</span></button>`).join('') : '<p class="note">Nog geen vaste producten. Tik op <b>+ Vast product</b>, of stel bij een product een minimum en maximum in.</p>';
+
+}
+
+function renderVast() {
+  const all = allProducts();
+  $('srchV').hidden = all.length < 7 && !$('srchV').value;
+  const q = $('srchV').value.trim().toLowerCase();
+  const list = q ? all.filter(p => p.name.toLowerCase().includes(q)) : all;
+  // Per regel direct min en max aanpassen. Geen voorraad: die is niet nodig om in te stellen.
+  const st = (p, f, v) => `<span class="ms"><small>${f}</small><span class="step"><button type="button" data-mm="${esc(p.id)}" data-f="${f}" data-d="-1" aria-label="${f} lager voor ${esc(p.name)}">−</button><output>${v}</output><button type="button" data-mm="${esc(p.id)}" data-f="${f}" data-d="1" aria-label="${f} hoger voor ${esc(p.name)}">+</button></span></span>`;
+  const row = p => `<div class="pr pr2${p.max > 0 ? '' : ' off'}"><button class="tx" data-pe="${esc(p.id)}"><span class="nm">${esc(p.name)}</span><span class="mt"><span>na Gehaald ${inPlace(p.place || 'vriezer')}</span></span></button><div class="mmrow">${st(p, 'min', p.min)}${st(p, 'max', p.max > 0 ? p.max : 'uit')}</div></div>`;
+  $('prods').innerHTML = !all.length ? `<p class="note">Nog geen producten. Zet iets als <b>product</b> in de koelkast, vriezer of overige, of tik hierboven op <b>+ Nieuw product</b>.</p>`
+    : !list.length ? '<p class="empty">Niks gevonden.</p>' : list.map(row).join('');
+}
+// Zelfde regels als in het formulier: max minstens gelijk aan min (en minstens 1), max 0 = uit.
+function stepMM(id, f, d) {
+  const p = prods[id] || allProducts().find(x => x.id === id); if (!p || !db) return;
+  let min = p.min || 0, max = p.max || 0;
+  if (f === 'min') { min = Math.max(0, Math.min(99, min + d)); if (max > 0 && max < min) max = min }
+  else if (d > 0) max = max > 0 ? Math.min(99, max + 1) : Math.max(min, 1);
+  else max = max - 1 < Math.max(min, 1) ? 0 : max - 1;
+  if (min === p.min && max === p.max) return;
+  prods[id] = { ...p, min, max, virtual: undefined };
+  saveProduct(p.name, { min, max, place: p.place || 'vriezer' }); render();
 }
 
 /* ---------- melding met ongedaan maken ---------- */
@@ -149,12 +185,14 @@ function seg(el, v) { for (const b of $(el).children) b.setAttribute('aria-press
 function paint() {
   seg('fType', form.type); seg('fPlace', form.place); $('fPor').textContent = form.n;
   $('fMin').textContent = form.min; $('fMax').textContent = form.max > 0 ? form.max : 'uit';
-  $('mmHelp').textContent = form.max > 0 ? `Bij ${form.min} of minder in huis komt het op de lijst, aangevuld tot ${form.max}.` : 'Uit: dit product komt nooit vanzelf op de lijst.';
+  $('mmHelp').textContent = form.max > 0 ? `${form.min > 0 ? `Bij ${form.min} of minder in huis` : 'Is het op, dan'} komt het op de lijst, aangevuld tot ${form.max}.` : 'Uit: dit product komt nooit vanzelf op de lijst.';
   const pm = mode === 'prod';
-  $('typeBox').hidden = pm; $('porBox').hidden = pm; $('more').hidden = pm;
-  $('mmBox').hidden = form.type !== 'product';
-  $('editRow').hidden = !(editing && !pm); $('prodRow').hidden = !(editing && pm);
-  $('fMove').textContent = form.place === 'vriezer' ? 'Naar koelkast' : 'Naar vriezer';
+  $('typeBox').hidden = pm; $('placeLbl').textContent = pm ? 'Waar komt het te liggen na Gehaald' : 'Waar'; $('porBox').hidden = pm; $('more').hidden = pm;
+  // Min/max alleen bij Vaste producten (tabblad Te halen), niet bij elke keer iets erin zetten.
+  $('mmBox').hidden = !pm;
+  $('editRow').hidden = !(editing && !pm); $('prodRow').hidden = !(editing && pm && prods[editing]?.max > 0);
+  const cur = (editing && items.find(i => i.id === editing)?.place) || form.place;
+  $('fMoves').innerHTML = PLACES.filter(p => p !== cur).map(p => `<button type="button" class="sec" data-m="${p}">Naar ${LABEL[p].toLowerCase()}</button>`).join('');
 }
 function sugg() {
   const q = $('fName').value.trim().toLowerCase();
@@ -162,21 +200,21 @@ function sugg() {
   const s = pool.filter(n => n.name && (!q || n.name.toLowerCase().includes(q)) && n.name.toLowerCase() !== q && (mode !== 'prod' || n.type === 'product')).sort((a, b) => (b.last || 0) - (a.last || 0)).slice(0, 8);
   $('sugg').innerHTML = editing ? '' : s.map(n => `<button type="button" class="chip" data-s="${esc(n.name)}" data-t="${esc(n.type)}">${esc(n.name)}</button>`).join('')
 }
-function loadMM() { const p = prods[slug($('fName').value.trim())]; if (p) { form.min = p.min || 0; form.max = p.max || 0; if (mode === 'prod' || !editing) form.place = p.place || form.place } else if (!form.mmTouched && mode !== 'prod') { form.min = 0; form.max = 0 } }
+function loadMM() { const p = prods[slug($('fName').value.trim())]; if (p) { form.min = p.min || 0; form.max = p.max || 0; if (mode === 'prod') form.place = p.place || form.place } else if (!form.mmTouched && mode !== 'prod') { form.min = 0; form.max = 0 } }
 function scanReset() { $('scanMsg').hidden = true; $('scanMsg').textContent = ''; form.barcode = ''; form.brand = '' }
 function openSheet(it, m) {
   mode = m || 'item'; editing = it ? it.id : null; $('toast').classList.remove('on'); scanReset();
   if (mode === 'prod') {
-    const p = it; form = { type: 'product', place: p ? p.place || 'vriezer' : 'vriezer', n: 1, min: p ? p.min : 1, max: p ? p.max : 2, mmTouched: !p };
-    $('fName').value = p ? p.name : ''; $('fTitle').textContent = p ? 'Vast product' : 'Nieuw vast product'; $('fSave').textContent = 'Opslaan';
+    const p = it, fresh = !p || !(p.max > 0); form = { type: 'product', place: p ? p.place || 'vriezer' : 'vriezer', n: 1, min: fresh ? 1 : p.min, max: fresh ? 2 : p.max, mmTouched: fresh };
+    $('fName').value = p ? p.name : ''; $('fTitle').textContent = 'Min/max'; $('fSave').textContent = 'Opslaan';
   } else if (it) {
     form = { type: isProd(it) ? 'product' : 'maaltijd', place: it.place, n: it.n, min: 0, max: 0 };
     $('fName').value = it.name; $('fWho').value = it.who || ''; $('fDate').value = ymd(it.at); loadMM();
     $('fTitle').textContent = 'Aanpassen'; $('fSave').textContent = 'Opslaan';
   } else {
-    form = { type: tab === 'vriezer' ? 'product' : 'maaltijd', place: tab === 'halen' ? 'vriezer' : tab, n: tab === 'vriezer' ? 1 : 2, min: 0, max: 0 };
+    form = { type: tab === 'koelkast' ? 'maaltijd' : 'product', place: PLACES.includes(tab) ? tab : 'vriezer', n: tab === 'koelkast' ? 2 : 1, min: 0, max: 0 };
     $('fName').value = ''; $('fWho').value = ''; $('fDate').value = ymd(Date.now());
-    $('fTitle').textContent = 'Erin'; $('fSave').textContent = 'Zet erin';
+    $('fTitle').textContent = tab === 'overig' ? 'Erbij' : 'Erin'; $('fSave').textContent = tab === 'overig' ? 'Zet erbij' : 'Zet erin';
   }
   $('more').open = !!(it && mode === 'item' && it.who);
   paint(); sugg(); $('ov').classList.add('on');
@@ -190,11 +228,11 @@ $('fType').onclick = e => { const v = e.target.dataset?.v; if (v) { form.type = 
 $('fPlace').onclick = e => { const v = e.target.dataset?.v; if (v) { form.place = v; paint() } };
 $('pm').onclick = () => { form.n = Math.max(1, form.n - 1); paint() };
 $('pp').onclick = () => { form.n = Math.min(99, form.n + 1); paint() };
-// min/max: max blijft altijd boven min, 0 = uit
+// min/max: max is minstens gelijk aan min (en minstens 1), max 0 = uit
 $('minM').onclick = () => { form.mmTouched = 1; form.min = Math.max(0, form.min - 1); paint() };
-$('minP').onclick = () => { form.mmTouched = 1; form.min = Math.min(98, form.min + 1); if (form.max <= form.min) form.max = form.min + 1; paint() };
-$('maxM').onclick = () => { form.mmTouched = 1; form.max = form.max - 1 <= form.min ? 0 : form.max - 1; paint() };
-$('maxP').onclick = () => { form.mmTouched = 1; form.max = Math.min(99, Math.max(form.max + 1, form.min + 1)); paint() };
+$('minP').onclick = () => { form.mmTouched = 1; form.min = Math.min(99, form.min + 1); if (form.max > 0 && form.max < form.min) form.max = form.min; paint() };
+$('maxM').onclick = () => { form.mmTouched = 1; form.max = form.max - 1 < Math.max(form.min, 1) ? 0 : form.max - 1; paint() };
+$('maxP').onclick = () => { form.mmTouched = 1; form.max = form.max > 0 ? Math.min(99, form.max + 1) : Math.max(form.min, 1); paint() };
 $('fName').addEventListener('input', sugg);
 $('fName').addEventListener('change', () => { if (form.type === 'product' && !form.mmTouched) { loadMM(); paint() } });
 $('sugg').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; $('fName').value = b.dataset.s; form.type = b.dataset.t === 'product' ? 'product' : form.type === 'product' && mode === 'item' ? 'maaltijd' : form.type; if (mode === 'prod') form.type = 'product'; if (form.type === 'product') { form.mmTouched = 0; loadMM() } paint(); sugg() };
@@ -214,11 +252,11 @@ $('form').addEventListener('submit', e => {
     db.doc('items/' + id).update({ name, type: form.type, place: form.place, n: form.n, who: $('fWho').value.trim(), at }).catch(fail); toast('Opgeslagen');
   } else if (form.type === 'product') {
     const undo = addProductStock(name, form.place, form.n, $('fWho').value.trim());
-    tab = form.place; toast(`${name} staat in de ${form.place}`, undo);
+    tab = form.place; toast(`${name} staat ${inPlace(form.place)}`, undo);
   } else {
     const id = newId(), at = !ds || ds === ymd(Date.now()) ? Date.now() : fromYmd(ds);
     db.doc('items/' + id).set({ id, name, type: form.type, place: form.place, n: form.n, who: $('fWho').value.trim(), at }).catch(fail);
-    tab = form.place; toast(`${name} staat in de ${form.place}`, () => db.doc('items/' + id).delete().catch(fail));
+    tab = form.place; toast(`${name} staat ${inPlace(form.place)}`, () => db.doc('items/' + id).delete().catch(fail));
   }
   if (form.type === 'product' && (form.mmTouched || form.barcode || !prods[k]))
     saveProduct(name, { ...(form.mmTouched ? { min: form.min, max: form.max } : {}), barcode: form.barcode, brand: form.brand || undefined, ...(prods[k] ? {} : { place: form.place }) });
@@ -226,12 +264,12 @@ $('form').addEventListener('submit', e => {
   db.doc('names/' + k).set({ name, type: form.type, uses: (old?.uses || 0) + 1, last: Date.now() }).catch(() => {});
   close(); render()
 });
-$('fMove').onclick = () => {
-  const it = items.find(i => i.id === editing); if (!it || !db) return;
-  const to = it.place === 'vriezer' ? 'koelkast' : 'vriezer', prev = { place: it.place, at: it.at };
+$('fMoves').onclick = e => {
+  const b = e.target.closest('[data-m]'), it = items.find(i => i.id === editing); if (!b || !it || !db) return;
+  const to = b.dataset.m, prev = { place: it.place, at: it.at };
   const upd = { place: to }; if (!isProd(it)) upd.at = Date.now();
   db.doc('items/' + it.id).update(upd).catch(fail); close();
-  toast(`${it.name} naar de ${to}${!isProd(it) ? ', teller op vandaag' : ''}`, () => db.doc('items/' + it.id).update(prev).catch(fail))
+  toast(`${it.name} ${toPlace(to)}${!isProd(it) ? ', teller op vandaag' : ''}`, () => db.doc('items/' + it.id).update(prev).catch(fail))
 };
 $('fDel').onclick = () => {
   const it = items.find(i => i.id === editing); if (!it || !db) return; const prev = { ...it };
@@ -340,10 +378,11 @@ async function lookup(code) {
 /* ---------- boodschappen ---------- */
 $('shop').onclick = e => {
   const g = e.target.closest('[data-g]');
-  if (g) { const p = prods[g.dataset.g], n = p && needOf(p); if (!p || !n || !db) return; const undo = addProductStock(p.name, p.place || 'vriezer', n); toast(`${p.name}: ${n} erbij in de ${p.place || 'vriezer'}`, undo); return }
+  if (g) { const p = prods[g.dataset.g], n = p && needOf(p); if (!p || !n || !db) return; const undo = addProductStock(p.name, p.place || 'vriezer', n); toast(`${p.name}: ${n} erbij ${inPlace(p.place || 'vriezer')}`, undo); return }
   const t = e.target.closest('[data-pe]'); if (t && prods[t.dataset.pe]) openSheet(prods[t.dataset.pe], 'prod');
 };
-$('prods').onclick = e => { const t = e.target.closest('[data-pe]'); if (t && prods[t.dataset.pe]) openSheet(prods[t.dataset.pe], 'prod') };
+$('prods').onclick = e => { const m = e.target.closest('[data-mm]'); if (m) return stepMM(m.dataset.mm, m.dataset.f, Number(m.dataset.d)); const t = e.target.closest('[data-pe]'); if (!t) return; const p = prods[t.dataset.pe] || allProducts().find(x => x.id === t.dataset.pe); if (p) openSheet(p, 'prod') };
+$('srchV').addEventListener('input', render);
 $('shareBtn').onclick = async () => {
   const txt = toBuy().map(x => `${x.p.name} (${x.n})`).join('\n');
   if (navigator.share) { try { await navigator.share({ title: 'Boodschappen', text: txt }); return } catch (e) { if (e?.name === 'AbortError') return } }

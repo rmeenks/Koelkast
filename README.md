@@ -1,6 +1,6 @@
-# Koelkast en vriezer
+# Huisvoorraad (koelkast, vriezer en overige)
 
-Gedeelde voorraad van koelkast en vriezer voor ons gezin, met boodschappenlijst (minimum/maximum per product) en barcodescanner.
+Gedeelde voorraad van koelkast, vriezer en overige spullen voor ons gezin, met boodschappenlijst (minimum/maximum per product) en barcodescanner.
 
 - **App:** https://koelkast-a378f.web.app (installeren via Chrome: menu ⋮ > *App installeren* of *Toevoegen aan startscherm*)
 - **Opslag:** Firebase Firestore, project `koelkast-a378f`. Alleen de Google-accounts in `firestore.rules` mogen lezen en schrijven.
@@ -10,6 +10,7 @@ Gedeelde voorraad van koelkast en vriezer voor ons gezin, met boodschappenlijst 
 ## Mappen
 - `public/` — de app zelf (`index.html`, `style.css`, `app.js`, `sw.js` voor offline gebruik)
 - `public/vendor/` — Firebase (gebundeld uit `tools/firebase-entry.js`, firebase@13.4.0) en ZXing 0.21.3 (barcodes lezen als de browser dat zelf niet kan)
+- `docs/STATUS.md` — stand van zaken, `docs/API-PLAN.md` — plan voor Home Assistant en AI
 - `firestore.rules` — kopie van de beveiligingsregels uit de Firebase-console
 
 ## Testen zonder Firebase
