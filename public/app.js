@@ -58,7 +58,7 @@ function mockAdapter() {
 const stockOf = k => items.filter(i => slug(i.name) === k).reduce((a, i) => a + (i.n || 0), 0);
 const needOf = p => { if (!(p.max > 0)) return 0; const s = stockOf(p.id); return s <= p.min ? Math.max(0, p.max - s) : 0 };
 const tracked = () => Object.values(prods).filter(p => p.max > 0).sort((a, b) => a.name.localeCompare(b.name, 'nl'));
-// Alle producten: met min/max, of die nu ergens in huis liggen. Voor het tabblad Voorraadbeheer.
+// Alle producten: met min/max, of die nu ergens in huis liggen. Voor het tabblad Beheer.
 function allProducts() {
   const o = {};
   for (const p of Object.values(prods)) o[p.id] = { ...p };
@@ -116,7 +116,7 @@ function render() {
 }
 function renderShop(buy) {
   $('shop').innerHTML = !loaded ? '' : buy.length ? `<h2>Te halen</h2>` + buy.map(x => `<div class="it buy"><button class="tx" data-pe="${esc(x.p.id)}"><span class="nm">${esc(x.p.name)}</span><span class="mt"><span>nog ${x.s} in huis</span><span>min ${x.p.min} · max ${x.p.max}</span></span></button><div class="pt"><span class="cnt" aria-label="aantal te halen">${x.n}</span><button class="out" data-g="${esc(x.p.id)}">Gehaald</button></div></div>`).join('')
-    : `<div class="empty"><svg viewBox="0 0 120 110" aria-hidden="true"><path d="M10 14h16l14 60h56l12-44H34" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="48" cy="92" r="7" fill="currentColor"/><circle cx="88" cy="92" r="7" fill="currentColor"/></svg><div>${tracked().length ? 'Niks te halen, alles is op voorraad.' : 'Nog niks met een minimum en maximum.<br>Stel dat in bij het tabblad <b>Voorraadbeheer</b>.'}</div></div>`;
+    : `<div class="empty"><svg viewBox="0 0 120 110" aria-hidden="true"><path d="M10 14h16l14 60h56l12-44H34" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="48" cy="92" r="7" fill="currentColor"/><circle cx="88" cy="92" r="7" fill="currentColor"/></svg><div>${tracked().length ? 'Niks te halen, alles is op voorraad.' : 'Nog niks met een minimum en maximum.<br>Stel dat in bij het tabblad <b>Beheer</b>.'}</div></div>`;
   $('shareBtn').hidden = !buy.length; if (!buy.length) $('copyBox').hidden = true;
   $('shareLbl').textContent = navigator.share ? 'Delen naar Keep' : 'Kopieer voor Keep';
 
@@ -127,12 +127,22 @@ function renderVast() {
   $('srchV').hidden = all.length < 7 && !$('srchV').value;
   const q = $('srchV').value.trim().toLowerCase();
   const list = q ? all.filter(p => p.name.toLowerCase().includes(q)) : all;
-  // Alleen wat je nodig hebt om in te stellen: naam, plek na Gehaald, min en max. Geen voorraad.
-  const row = p => `<button class="pr" data-pe="${esc(p.id)}"><span style="flex:1"><span class="nm">${esc(p.name)}</span><span class="mt"><span>na Gehaald ${inPlace(p.place || 'vriezer')}</span></span></span><span class="mm2">${p.max > 0 ? `<span><small>min</small><b>${p.min}</b></span><span><small>max</small><b>${p.max}</b></span>` : '<span class="off">niet ingesteld</span>'}</span></button>`;
-  const tr = list.filter(p => p.max > 0), rest = list.filter(p => !(p.max > 0));
-  $('prods').innerHTML = !all.length ? `<p class="note">Nog geen producten. Zet iets als <b>product</b> in de koelkast, vriezer of overige, of tik hierboven op <b>+ Min/max instellen</b>.</p>`
-    : !list.length ? '<p class="empty">Niks gevonden.</p>'
-    : (tr.length ? `<h2>Met minimum en maximum</h2>` + tr.map(row).join('') : '') + (rest.length ? `<h2>Zonder minimum en maximum</h2>` + rest.map(row).join('') : '');
+  // Per regel direct min en max aanpassen. Geen voorraad: die is niet nodig om in te stellen.
+  const st = (p, f, v) => `<span class="ms"><small>${f}</small><span class="step"><button type="button" data-mm="${esc(p.id)}" data-f="${f}" data-d="-1" aria-label="${f} lager voor ${esc(p.name)}">−</button><output>${v}</output><button type="button" data-mm="${esc(p.id)}" data-f="${f}" data-d="1" aria-label="${f} hoger voor ${esc(p.name)}">+</button></span></span>`;
+  const row = p => `<div class="pr pr2${p.max > 0 ? '' : ' off'}"><button class="tx" data-pe="${esc(p.id)}"><span class="nm">${esc(p.name)}</span><span class="mt"><span>na Gehaald ${inPlace(p.place || 'vriezer')}</span></span></button><div class="mmrow">${st(p, 'min', p.min)}${st(p, 'max', p.max > 0 ? p.max : 'uit')}</div></div>`;
+  $('prods').innerHTML = !all.length ? `<p class="note">Nog geen producten. Zet iets als <b>product</b> in de koelkast, vriezer of overige, of tik hierboven op <b>+ Nieuw product</b>.</p>`
+    : !list.length ? '<p class="empty">Niks gevonden.</p>' : list.map(row).join('');
+}
+// Zelfde regels als in het formulier: max minstens gelijk aan min (en minstens 1), max 0 = uit.
+function stepMM(id, f, d) {
+  const p = prods[id] || allProducts().find(x => x.id === id); if (!p || !db) return;
+  let min = p.min || 0, max = p.max || 0;
+  if (f === 'min') { min = Math.max(0, Math.min(99, min + d)); if (max > 0 && max < min) max = min }
+  else if (d > 0) max = max > 0 ? Math.min(99, max + 1) : Math.max(min, 1);
+  else max = max - 1 < Math.max(min, 1) ? 0 : max - 1;
+  if (min === p.min && max === p.max) return;
+  prods[id] = { ...p, min, max, virtual: undefined };
+  saveProduct(p.name, { min, max, place: p.place || 'vriezer' }); render();
 }
 
 /* ---------- melding met ongedaan maken ---------- */
@@ -371,7 +381,7 @@ $('shop').onclick = e => {
   if (g) { const p = prods[g.dataset.g], n = p && needOf(p); if (!p || !n || !db) return; const undo = addProductStock(p.name, p.place || 'vriezer', n); toast(`${p.name}: ${n} erbij ${inPlace(p.place || 'vriezer')}`, undo); return }
   const t = e.target.closest('[data-pe]'); if (t && prods[t.dataset.pe]) openSheet(prods[t.dataset.pe], 'prod');
 };
-$('prods').onclick = e => { const t = e.target.closest('[data-pe]'); if (!t) return; const p = prods[t.dataset.pe] || allProducts().find(x => x.id === t.dataset.pe); if (p) openSheet(p, 'prod') };
+$('prods').onclick = e => { const m = e.target.closest('[data-mm]'); if (m) return stepMM(m.dataset.mm, m.dataset.f, Number(m.dataset.d)); const t = e.target.closest('[data-pe]'); if (!t) return; const p = prods[t.dataset.pe] || allProducts().find(x => x.id === t.dataset.pe); if (p) openSheet(p, 'prod') };
 $('srchV').addEventListener('input', render);
 $('shareBtn').onclick = async () => {
   const txt = toBuy().map(x => `${x.p.name} (${x.n})`).join('\n');
