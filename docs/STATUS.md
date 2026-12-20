@@ -15,7 +15,7 @@ Laatst bijgewerkt: 20 december 2026.
 - **Te halen (boodschappenlijst).** Min en max stel je alleen in op het tabblad *Totaal*, niet bij elke keer iets erin zetten. Max mag gelijk zijn aan min. Bij voorraad ≤ min komt (max − voorraad) op de lijst. Voorbeeld: min 2, max 4, nog 1 in huis → 3 halen.
   - *Gehaald* telt het aantal bij de voorraad op.
   - *Delen naar Keep* via het deelmenu van Android (een directe Keep-koppeling kan niet: de Keep-API is alleen voor Workspace-accounts).
-- **Totaal.** Eigen tabblad met alle producten en hoeveel er in totaal in huis is (met de verdeling over koelkast, vriezer en overige). Hier stel je per product min en max in; producten onder hun minimum zijn rood omrand.
+- **Totaal.** Eigen tabblad met alle producten op een rij, om min en max in te stellen. Bewust zonder voorraadaantallen: die zijn niet nodig voor het instellen.
 - **Live barcodescanner.** Camera via de BarcodeDetector van Chrome, met ZXing als terugval. Zoekt eerst in de eigen producten (werkt offline), daarna bij Open Food Facts. Onthoudt barcodes per product.
 
 ## Techniek en accounts

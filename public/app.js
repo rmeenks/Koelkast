@@ -127,11 +127,8 @@ function renderVast() {
   $('srchV').hidden = all.length < 7 && !$('srchV').value;
   const q = $('srchV').value.trim().toLowerCase();
   const list = q ? all.filter(p => p.name.toLowerCase().includes(q)) : all;
-  const row = p => {
-    const s = stockOf(p.id), per = PLACES.map(pl => [pl, items.filter(i => i.place === pl && slug(i.name) === p.id).reduce((a, i) => a + (i.n || 0), 0)]).filter(x => x[1] > 0);
-    const low = p.max > 0 && s <= p.min;
-    return `<button class="pr${low ? ' low' : ''}" data-pe="${esc(p.id)}"><span style="flex:1"><span class="nm">${esc(p.name)}</span><span class="mt"><span>${p.max > 0 ? `min ${p.min} · max ${p.max}` : 'geen min/max'}</span>${per.length ? `<span>${per.map(([pl, n]) => `${n} ${LABEL[pl].toLowerCase()}`).join(' · ')}</span>` : ''}${low ? '<span class="st">op de lijst</span>' : ''}</span></span><span class="tot"><b>${s}</b>totaal</span></button>`
-  };
+  // Alleen wat je nodig hebt om in te stellen: naam, plek na Gehaald, min en max. Geen voorraad.
+  const row = p => `<button class="pr" data-pe="${esc(p.id)}"><span style="flex:1"><span class="nm">${esc(p.name)}</span><span class="mt"><span>na Gehaald ${inPlace(p.place || 'vriezer')}</span></span></span><span class="mm2">${p.max > 0 ? `<span><small>min</small><b>${p.min}</b></span><span><small>max</small><b>${p.max}</b></span>` : '<span class="off">niet ingesteld</span>'}</span></button>`;
   const tr = list.filter(p => p.max > 0), rest = list.filter(p => !(p.max > 0));
   $('prods').innerHTML = !all.length ? `<p class="note">Nog geen producten. Zet iets als <b>product</b> in de koelkast, vriezer of overige, of tik hierboven op <b>+ Min/max instellen</b>.</p>`
     : !list.length ? '<p class="empty">Niks gevonden.</p>'
