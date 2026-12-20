@@ -42,5 +42,9 @@ jobs:
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
         run: npx --yes firebase-tools@15 deploy --only hosting,functions --project koelkast-a378f --non-interactive --force
+      - name: Oude pakketjes van de API automatisch opruimen (houdt opslag gratis)
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+        run: npx --yes firebase-tools@15 functions:artifacts:setpolicy --location europe-west4 --days 1 --force --project koelkast-a378f --non-interactive
       - if: always()
         run: rm -f "$RUNNER_TEMP/sa.json"
