@@ -48,3 +48,27 @@ jobs:
         run: npx --yes firebase-tools@15 functions:artifacts:setpolicy --location europe-west4 --days 1 --force --project koelkast-a378f --non-interactive
       - if: always()
         run: rm -f "$RUNNER_TEMP/sa.json"
+
+  # Dartsapp: eigen adres, los van Huisvoorraad.
+  darts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Spelregels
+        run: node --test darts/test/engine.test.js
+      - name: Online zetten
+        if: github.event_name != 'pull_request'
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+        working-directory: darts
+        run: |
+          printf '%s' "$SA" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          F="npx --yes firebase-tools@15"
+          # De eerste keer wordt het adres aangemaakt; daarna bestaat het al.
+          $F hosting:sites:get koelkast-a378f-darts --project koelkast-a378f --non-interactive || $F hosting:sites:create koelkast-a378f-darts --project koelkast-a378f --non-interactive
+          $F deploy --only hosting --project koelkast-a378f --non-interactive
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/sa.json"
